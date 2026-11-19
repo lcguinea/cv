@@ -862,9 +862,23 @@ function checkSetup() {
 }
 
 /** Optional time-driven trigger (see README): frees expired holds even when nobody visits the page. */
+/**
+ * Time-based trigger (every 15 min). Skips all Calendar work when nothing is due, and treats Google's
+ * transient errors ("server error occurred", timeouts) as a retry on the next run instead of a failure:
+ * holds are also swept on every visitor request, so a skipped run loses nothing.
+ */
 function sweepExpiredHolds() {
-  var cfg = loadConfig_();
-  withLock_(function () { sweep_(cfg, Date.now()); return { ok: true }; });
+  var now = Date.now();
+  var due = records_().some(function (r) {
+    return r.state === 'pending' ? now >= r.expiresMs : now >= r.purgeMs;
+  });
+  if (!due) return;
+  try {
+    var cfg = loadConfig_();
+    withLock_(function () { sweep_(cfg, now); return { ok: true }; });
+  } catch (err) {
+    console.warn('sweepExpiredHolds: transient error, retrying next run: ' + (err && err.message));
+  }
 }
 
 if (typeof module !== 'undefined' && module.exports) {

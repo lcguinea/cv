@@ -1,0 +1,6 @@
+# Entorno del spike Essentia. Python 3.14 (Homebrew python@3.14), macOS arm64.
+# Instalar en un venv propio con: pip install --require-hashes --only-binary=:all: -r requirements.lock.txt
+essentia-tensorflow==2.1b6.dev1438 --hash=sha256:c50c41f3d4cbc6e981dbdd3e32465dcf4a765b38d835ceb26c0206f12108d192
+numpy==2.5.3 --hash=sha256:adc1ada2662f8a5f960b8a10d9986897e7499ef07e06d4cfe7197f8cce923c07
+pyyaml==6.0.3 --hash=sha256:34d5fcd24b8445fadc33f9cf348c1047101756fd760b4dacb5c3e99755703310
+six==1.17.0 --hash=sha256:4721f391ed90541fddacab5acf947aa0d3dc7d27b2e1e8eda2be8970586c3274

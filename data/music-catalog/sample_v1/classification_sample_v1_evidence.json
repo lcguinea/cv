@@ -1,0 +1,1800 @@
+{
+  "generated_by": "data/music-catalog/select_and_classify_sample.py",
+  "taxonomy_version": "taxonomy-v1-draft",
+  "inputs": {
+    "catalog_master.json": "2d4f376b09108ce5831baa461684811c780ad72bc3d3f162305c4b905bf4c916",
+    "internal/provenance.json": "3e0c5d415cb3af5e6bda988f85cc0a7a655e818ae91e8db4c3d384a3f706b86b",
+    "internal/conflicts.json": "d68dbe7182cddf9e07eedf38cef6d6cfe61eeeaacd06d7ca7b33518a10ee8e1a",
+    "classification_template.csv": "a309daa3c8ca14595cdd468b0cf3cbff89ada51fd464b73176a590a4597b49c8",
+    "classification_template.xlsx": "b3eb24f66d851c4df9ac31e3580a8e9cf78ffe1188d0abe879bac6bdc148b8f9",
+    "vocabularies.json": "51e3080597c2c54770eb3dab12eef716f2efff8b70df8105589f7482c3f14384"
+  },
+  "selection": {
+    "seed": "interactive-cv/music-catalog/sample-v1",
+    "size": 14,
+    "features": [
+      "artist",
+      "year",
+      "release_type",
+      "is_collaboration",
+      "luis_credited",
+      "site_role",
+      "audio_inventory",
+      "pending_conflict"
+    ],
+    "group_sizes": {
+      "Rogelio Edel": 17,
+      "(resto de artistas)": 28,
+      "Patty Gleason": 11,
+      "Luis Guinea": 16,
+      "Ana Guinea": 19
+    },
+    "quotas": {
+      "Rogelio Edel": 3,
+      "(resto de artistas)": 4,
+      "Patty Gleason": 2,
+      "Luis Guinea": 2,
+      "Ana Guinea": 3
+    },
+    "works": [
+      {
+        "id": "antes-de-irme--luis-guinea--2023",
+        "title": "Antes de Irme",
+        "artists": [
+          "Luis Guinea"
+        ],
+        "group": "Luis Guinea",
+        "features": {
+          "artist": "Luis Guinea",
+          "year": 2023,
+          "release_type": "single",
+          "is_collaboration": false,
+          "luis_credited": true,
+          "site_role": "sin_dato",
+          "audio_inventory": "lista_archivos_audio_LuisGuinea.xlsx",
+          "pending_conflict": false
+        },
+        "reason": "forzada: tiene un audio local candidato (prueba la regla de audio de la sección 12)"
+      },
+      {
+        "id": "lo-que-queda-de-mi--escala-de-grises--2016",
+        "title": "Lo Que Queda de Mí",
+        "artists": [
+          "Escala de Grises"
+        ],
+        "group": "(resto de artistas)",
+        "features": {
+          "artist": "Escala de Grises",
+          "year": 2016,
+          "release_type": "single",
+          "is_collaboration": false,
+          "luis_credited": false,
+          "site_role": "Producer",
+          "audio_inventory": "lista_archivos_audio_Songwriting.xlsx",
+          "pending_conflict": true
+        },
+        "reason": "diversidad: aporta artist=Escala de Grises, year=2016, luis_credited=False, site_role=Producer, audio_inventory=lista_archivos_audio_Songwriting.xlsx, pending_conflict=True"
+      },
+      {
+        "id": "contigo-aprendi-cover--ana-guinea--2020",
+        "title": "Contigo Aprendí - Cover",
+        "artists": [
+          "Ana Guinea"
+        ],
+        "group": "Ana Guinea",
+        "features": {
+          "artist": "Ana Guinea",
+          "year": 2020,
+          "release_type": "album",
+          "is_collaboration": false,
+          "luis_credited": false,
+          "site_role": "sin_dato",
+          "audio_inventory": "lista_archivos_audio_AnaGuinea.xlsx",
+          "pending_conflict": false
+        },
+        "reason": "diversidad: aporta artist=Ana Guinea, year=2020, release_type=album, audio_inventory=lista_archivos_audio_AnaGuinea.xlsx"
+      },
+      {
+        "id": "me-voy--rogelio-edel--2025",
+        "title": "Me Voy",
+        "artists": [
+          "Rogelio Edel",
+          "Asociación Nacional de Ex Integrantes de la Rondalla de Saltillo"
+        ],
+        "group": "Rogelio Edel",
+        "features": {
+          "artist": "Rogelio Edel",
+          "year": 2025,
+          "release_type": "single",
+          "is_collaboration": true,
+          "luis_credited": false,
+          "site_role": "sin_dato",
+          "audio_inventory": "lista_archivos_audio_RogelioEdel.xlsx",
+          "pending_conflict": false
+        },
+        "reason": "diversidad: aporta artist=Rogelio Edel, year=2025, is_collaboration=True, audio_inventory=lista_archivos_audio_RogelioEdel.xlsx"
+      },
+      {
+        "id": "como-decirte--luis-guinea--2022",
+        "title": "Cómo Decirte",
+        "artists": [
+          "Luis Guinea",
+          "Pablo Delgado"
+        ],
+        "group": "Luis Guinea",
+        "features": {
+          "artist": "Luis Guinea",
+          "year": 2022,
+          "release_type": "single",
+          "is_collaboration": true,
+          "luis_credited": true,
+          "site_role": "Artist",
+          "audio_inventory": "sin_inventario",
+          "pending_conflict": false
+        },
+        "reason": "diversidad: aporta year=2022, site_role=Artist, audio_inventory=sin_inventario"
+      },
+      {
+        "id": "aleluya-en-la-tierra--patty-gleason--2020",
+        "title": "Aleluya (En la Tierra)",
+        "artists": [
+          "Patty Gleason"
+        ],
+        "group": "Patty Gleason",
+        "features": {
+          "artist": "Patty Gleason",
+          "year": 2020,
+          "release_type": "album",
+          "is_collaboration": false,
+          "luis_credited": false,
+          "site_role": "sin_dato",
+          "audio_inventory": "sin_inventario",
+          "pending_conflict": true
+        },
+        "reason": "diversidad: aporta artist=Patty Gleason"
+      },
+      {
+        "id": "a-escondidas--isabella-macias--2018",
+        "title": "A Escondidas",
+        "artists": [
+          "Isabella Macías"
+        ],
+        "group": "(resto de artistas)",
+        "features": {
+          "artist": "Isabella Macías",
+          "year": 2018,
+          "release_type": "single",
+          "is_collaboration": false,
+          "luis_credited": false,
+          "site_role": "Producer",
+          "audio_inventory": "sin_inventario",
+          "pending_conflict": false
+        },
+        "reason": "diversidad: aporta artist=Isabella Macías, year=2018"
+      },
+      {
+        "id": "vida-tras-vida--ana-guinea--2024",
+        "title": "Vida Tras Vida",
+        "artists": [
+          "Ana Guinea"
+        ],
+        "group": "Ana Guinea",
+        "features": {
+          "artist": "Ana Guinea",
+          "year": 2024,
+          "release_type": "single",
+          "is_collaboration": false,
+          "luis_credited": false,
+          "site_role": "sin_dato",
+          "audio_inventory": "lista_archivos_audio_AnaGuinea.xlsx",
+          "pending_conflict": false
+        },
+        "reason": "diversidad: aporta year=2024"
+      },
+      {
+        "id": "sunday-morning--rogelio-edel--2021",
+        "title": "Sunday Morning",
+        "artists": [
+          "Rogelio Edel"
+        ],
+        "group": "Rogelio Edel",
+        "features": {
+          "artist": "Rogelio Edel",
+          "year": 2021,
+          "release_type": "single",
+          "is_collaboration": false,
+          "luis_credited": false,
+          "site_role": "sin_dato",
+          "audio_inventory": "lista_archivos_audio_RogelioEdel.xlsx",
+          "pending_conflict": true
+        },
+        "reason": "diversidad: aporta year=2021"
+      },
+      {
+        "id": "sublime-gracia--patty-gleason--2020",
+        "title": "Sublime Gracia",
+        "artists": [
+          "Patty Gleason"
+        ],
+        "group": "Patty Gleason",
+        "features": {
+          "artist": "Patty Gleason",
+          "year": 2020,
+          "release_type": "album",
+          "is_collaboration": false,
+          "luis_credited": false,
+          "site_role": "sin_dato",
+          "audio_inventory": "sin_inventario",
+          "pending_conflict": true
+        },
+        "reason": "diversidad: aporta ningún valor nuevo (desempate por hash)"
+      },
+      {
+        "id": "me-llamas-version-acustica--segundo-piso--2017",
+        "title": "Me Llamas - Versión Acústica",
+        "artists": [
+          "Segundo Piso"
+        ],
+        "group": "(resto de artistas)",
+        "features": {
+          "artist": "Segundo Piso",
+          "year": 2017,
+          "release_type": "single",
+          "is_collaboration": false,
+          "luis_credited": false,
+          "site_role": "sin_dato",
+          "audio_inventory": "sin_inventario",
+          "pending_conflict": false
+        },
+        "reason": "diversidad: aporta artist=Segundo Piso, year=2017"
+      },
+      {
+        "id": "close-to-you-cover--ana-guinea--2020",
+        "title": "Close To You - Cover",
+        "artists": [
+          "Ana Guinea"
+        ],
+        "group": "Ana Guinea",
+        "features": {
+          "artist": "Ana Guinea",
+          "year": 2020,
+          "release_type": "album",
+          "is_collaboration": false,
+          "luis_credited": false,
+          "site_role": "sin_dato",
+          "audio_inventory": "lista_archivos_audio_AnaGuinea.xlsx",
+          "pending_conflict": false
+        },
+        "reason": "diversidad: aporta ningún valor nuevo (desempate por hash)"
+      },
+      {
+        "id": "ya-no-sigo-esperando--rogelio-edel--2023",
+        "title": "Ya No Sigo Esperando",
+        "artists": [
+          "Rogelio Edel"
+        ],
+        "group": "Rogelio Edel",
+        "features": {
+          "artist": "Rogelio Edel",
+          "year": 2023,
+          "release_type": "single",
+          "is_collaboration": false,
+          "luis_credited": false,
+          "site_role": "sin_dato",
+          "audio_inventory": "sin_inventario",
+          "pending_conflict": false
+        },
+        "reason": "diversidad: aporta ningún valor nuevo (desempate por hash)"
+      },
+      {
+        "id": "i-ll-be-home-for-christmas--louisiana--2012",
+        "title": "I'll Be Home for Christmas",
+        "artists": [
+          "Louisiana"
+        ],
+        "group": "(resto de artistas)",
+        "features": {
+          "artist": "Louisiana",
+          "year": 2012,
+          "release_type": "single",
+          "is_collaboration": false,
+          "luis_credited": false,
+          "site_role": "sin_dato",
+          "audio_inventory": "sin_inventario",
+          "pending_conflict": false
+        },
+        "reason": "diversidad: aporta artist=Louisiana, year=2012"
+      }
+    ]
+  },
+  "local_audio": [
+    {
+      "path": "One Page Luis Guinea/assets/Antes De Irme.mp3",
+      "sha256": "e82748570a2c66011037ac3db833a6df81c57e2a55cbd476b5052e19e655028f",
+      "matches": [
+        {
+          "work_id": "antes-de-irme--luis-guinea--2023",
+          "matched_by": "titulo",
+          "audio_ref": "Antes de Irme_Master.wav",
+          "verified": false,
+          "evidence": "duración 245.784 s frente a 294.867 s de duration_ms (diferencia 49.083 s; tolerancia 1.0 s)"
+        }
+      ],
+      "duration_s": 245.784
+    },
+    {
+      "path": "One Page Luis Guinea/assets/Asi Habla El Amor.mp3",
+      "sha256": "f21a3dc13017c525df57eb85b55f14c73ab1df82baf6a00cf7f40da74b245c1d",
+      "matches": [],
+      "duration_s": 182.208
+    }
+  ],
+  "classifications": {
+    "antes-de-irme--luis-guinea--2023": {
+      "genre": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.genre = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); audio local candidato RECHAZADO: One Page Luis Guinea/assets/Antes De Irme.mp3: duración 245.784 s frente a 294.867 s de duration_ms (diferencia 49.083 s; tolerancia 1.0 s)",
+        "refs": [
+          "internal/provenance.json#works/antes-de-irme--luis-guinea--2023/fields/editorial.genre"
+        ]
+      },
+      "subgenre": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.subgenre = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); audio local candidato RECHAZADO: One Page Luis Guinea/assets/Antes De Irme.mp3: duración 245.784 s frente a 294.867 s de duration_ms (diferencia 49.083 s; tolerancia 1.0 s)",
+        "refs": [
+          "internal/provenance.json#works/antes-de-irme--luis-guinea--2023/fields/editorial.subgenre"
+        ]
+      },
+      "mood": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.mood = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); audio local candidato RECHAZADO: One Page Luis Guinea/assets/Antes De Irme.mp3: duración 245.784 s frente a 294.867 s de duration_ms (diferencia 49.083 s; tolerancia 1.0 s)",
+        "refs": [
+          "internal/provenance.json#works/antes-de-irme--luis-guinea--2023/fields/editorial.mood"
+        ]
+      },
+      "emotion": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.emotion = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); audio local candidato RECHAZADO: One Page Luis Guinea/assets/Antes De Irme.mp3: duración 245.784 s frente a 294.867 s de duration_ms (diferencia 49.083 s; tolerancia 1.0 s)",
+        "refs": [
+          "internal/provenance.json#works/antes-de-irme--luis-guinea--2023/fields/editorial.emotion"
+        ]
+      },
+      "energy": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.energy = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); audio local candidato RECHAZADO: One Page Luis Guinea/assets/Antes De Irme.mp3: duración 245.784 s frente a 294.867 s de duration_ms (diferencia 49.083 s; tolerancia 1.0 s)",
+        "refs": [
+          "internal/provenance.json#works/antes-de-irme--luis-guinea--2023/fields/editorial.energy"
+        ]
+      },
+      "tempo_bpm": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.tempo_bpm = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); audio local candidato RECHAZADO: One Page Luis Guinea/assets/Antes De Irme.mp3: duración 245.784 s frente a 294.867 s de duration_ms (diferencia 49.083 s; tolerancia 1.0 s)",
+        "refs": [
+          "internal/provenance.json#works/antes-de-irme--luis-guinea--2023/fields/editorial.tempo_bpm"
+        ]
+      },
+      "vocals_instrumental": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.vocals_instrumental = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); audio local candidato RECHAZADO: One Page Luis Guinea/assets/Antes De Irme.mp3: duración 245.784 s frente a 294.867 s de duration_ms (diferencia 49.083 s; tolerancia 1.0 s)",
+        "refs": [
+          "internal/provenance.json#works/antes-de-irme--luis-guinea--2023/fields/editorial.vocals_instrumental"
+        ]
+      },
+      "vocal_type": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.vocal_type = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); audio local candidato RECHAZADO: One Page Luis Guinea/assets/Antes De Irme.mp3: duración 245.784 s frente a 294.867 s de duration_ms (diferencia 49.083 s; tolerancia 1.0 s)",
+        "refs": [
+          "internal/provenance.json#works/antes-de-irme--luis-guinea--2023/fields/editorial.vocal_type"
+        ]
+      },
+      "language": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.language = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); audio local candidato RECHAZADO: One Page Luis Guinea/assets/Antes De Irme.mp3: duración 245.784 s frente a 294.867 s de duration_ms (diferencia 49.083 s; tolerancia 1.0 s)",
+        "refs": [
+          "internal/provenance.json#works/antes-de-irme--luis-guinea--2023/fields/editorial.language"
+        ]
+      },
+      "theme": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.theme = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); audio local candidato RECHAZADO: One Page Luis Guinea/assets/Antes De Irme.mp3: duración 245.784 s frente a 294.867 s de duration_ms (diferencia 49.083 s; tolerancia 1.0 s)",
+        "refs": [
+          "internal/provenance.json#works/antes-de-irme--luis-guinea--2023/fields/editorial.theme"
+        ]
+      },
+      "use_scene": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.use_scene = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); audio local candidato RECHAZADO: One Page Luis Guinea/assets/Antes De Irme.mp3: duración 245.784 s frente a 294.867 s de duration_ms (diferencia 49.083 s; tolerancia 1.0 s)",
+        "refs": [
+          "internal/provenance.json#works/antes-de-irme--luis-guinea--2023/fields/editorial.use_scene"
+        ]
+      },
+      "tempo_class": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin tempo_bpm del que derivarlo; free_time solo puede fijarlo una persona tras escuchar",
+        "refs": [
+          "tempo_bpm"
+        ]
+      }
+    },
+    "lo-que-queda-de-mi--escala-de-grises--2016": {
+      "genre": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.genre = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra (audio_ref solo nombra un fichero externo)",
+        "refs": [
+          "internal/provenance.json#works/lo-que-queda-de-mi--escala-de-grises--2016/fields/editorial.genre"
+        ]
+      },
+      "subgenre": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.subgenre = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra (audio_ref solo nombra un fichero externo)",
+        "refs": [
+          "internal/provenance.json#works/lo-que-queda-de-mi--escala-de-grises--2016/fields/editorial.subgenre"
+        ]
+      },
+      "mood": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.mood = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra (audio_ref solo nombra un fichero externo)",
+        "refs": [
+          "internal/provenance.json#works/lo-que-queda-de-mi--escala-de-grises--2016/fields/editorial.mood"
+        ]
+      },
+      "emotion": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.emotion = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra (audio_ref solo nombra un fichero externo)",
+        "refs": [
+          "internal/provenance.json#works/lo-que-queda-de-mi--escala-de-grises--2016/fields/editorial.emotion"
+        ]
+      },
+      "energy": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.energy = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra (audio_ref solo nombra un fichero externo)",
+        "refs": [
+          "internal/provenance.json#works/lo-que-queda-de-mi--escala-de-grises--2016/fields/editorial.energy"
+        ]
+      },
+      "tempo_bpm": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.tempo_bpm = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra (audio_ref solo nombra un fichero externo)",
+        "refs": [
+          "internal/provenance.json#works/lo-que-queda-de-mi--escala-de-grises--2016/fields/editorial.tempo_bpm"
+        ]
+      },
+      "vocals_instrumental": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.vocals_instrumental = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra (audio_ref solo nombra un fichero externo)",
+        "refs": [
+          "internal/provenance.json#works/lo-que-queda-de-mi--escala-de-grises--2016/fields/editorial.vocals_instrumental"
+        ]
+      },
+      "vocal_type": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.vocal_type = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra (audio_ref solo nombra un fichero externo)",
+        "refs": [
+          "internal/provenance.json#works/lo-que-queda-de-mi--escala-de-grises--2016/fields/editorial.vocal_type"
+        ]
+      },
+      "language": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.language = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra (audio_ref solo nombra un fichero externo)",
+        "refs": [
+          "internal/provenance.json#works/lo-que-queda-de-mi--escala-de-grises--2016/fields/editorial.language"
+        ]
+      },
+      "theme": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.theme = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra (audio_ref solo nombra un fichero externo)",
+        "refs": [
+          "internal/provenance.json#works/lo-que-queda-de-mi--escala-de-grises--2016/fields/editorial.theme"
+        ]
+      },
+      "use_scene": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.use_scene = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra (audio_ref solo nombra un fichero externo)",
+        "refs": [
+          "internal/provenance.json#works/lo-que-queda-de-mi--escala-de-grises--2016/fields/editorial.use_scene"
+        ]
+      },
+      "tempo_class": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin tempo_bpm del que derivarlo; free_time solo puede fijarlo una persona tras escuchar",
+        "refs": [
+          "tempo_bpm"
+        ]
+      }
+    },
+    "contigo-aprendi-cover--ana-guinea--2020": {
+      "genre": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.genre = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra (audio_ref solo nombra un fichero externo)",
+        "refs": [
+          "internal/provenance.json#works/contigo-aprendi-cover--ana-guinea--2020/fields/editorial.genre"
+        ]
+      },
+      "subgenre": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.subgenre = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra (audio_ref solo nombra un fichero externo)",
+        "refs": [
+          "internal/provenance.json#works/contigo-aprendi-cover--ana-guinea--2020/fields/editorial.subgenre"
+        ]
+      },
+      "mood": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.mood = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra (audio_ref solo nombra un fichero externo)",
+        "refs": [
+          "internal/provenance.json#works/contigo-aprendi-cover--ana-guinea--2020/fields/editorial.mood"
+        ]
+      },
+      "emotion": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.emotion = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra (audio_ref solo nombra un fichero externo)",
+        "refs": [
+          "internal/provenance.json#works/contigo-aprendi-cover--ana-guinea--2020/fields/editorial.emotion"
+        ]
+      },
+      "energy": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.energy = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra (audio_ref solo nombra un fichero externo)",
+        "refs": [
+          "internal/provenance.json#works/contigo-aprendi-cover--ana-guinea--2020/fields/editorial.energy"
+        ]
+      },
+      "tempo_bpm": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.tempo_bpm = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra (audio_ref solo nombra un fichero externo)",
+        "refs": [
+          "internal/provenance.json#works/contigo-aprendi-cover--ana-guinea--2020/fields/editorial.tempo_bpm"
+        ]
+      },
+      "vocals_instrumental": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.vocals_instrumental = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra (audio_ref solo nombra un fichero externo)",
+        "refs": [
+          "internal/provenance.json#works/contigo-aprendi-cover--ana-guinea--2020/fields/editorial.vocals_instrumental"
+        ]
+      },
+      "vocal_type": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.vocal_type = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra (audio_ref solo nombra un fichero externo)",
+        "refs": [
+          "internal/provenance.json#works/contigo-aprendi-cover--ana-guinea--2020/fields/editorial.vocal_type"
+        ]
+      },
+      "language": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.language = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra (audio_ref solo nombra un fichero externo)",
+        "refs": [
+          "internal/provenance.json#works/contigo-aprendi-cover--ana-guinea--2020/fields/editorial.language"
+        ]
+      },
+      "theme": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.theme = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra (audio_ref solo nombra un fichero externo)",
+        "refs": [
+          "internal/provenance.json#works/contigo-aprendi-cover--ana-guinea--2020/fields/editorial.theme"
+        ]
+      },
+      "use_scene": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.use_scene = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra (audio_ref solo nombra un fichero externo)",
+        "refs": [
+          "internal/provenance.json#works/contigo-aprendi-cover--ana-guinea--2020/fields/editorial.use_scene"
+        ]
+      },
+      "tempo_class": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin tempo_bpm del que derivarlo; free_time solo puede fijarlo una persona tras escuchar",
+        "refs": [
+          "tempo_bpm"
+        ]
+      }
+    },
+    "me-voy--rogelio-edel--2025": {
+      "genre": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.genre = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra (audio_ref solo nombra un fichero externo)",
+        "refs": [
+          "internal/provenance.json#works/me-voy--rogelio-edel--2025/fields/editorial.genre"
+        ]
+      },
+      "subgenre": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.subgenre = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra (audio_ref solo nombra un fichero externo)",
+        "refs": [
+          "internal/provenance.json#works/me-voy--rogelio-edel--2025/fields/editorial.subgenre"
+        ]
+      },
+      "mood": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.mood = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra (audio_ref solo nombra un fichero externo)",
+        "refs": [
+          "internal/provenance.json#works/me-voy--rogelio-edel--2025/fields/editorial.mood"
+        ]
+      },
+      "emotion": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.emotion = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra (audio_ref solo nombra un fichero externo)",
+        "refs": [
+          "internal/provenance.json#works/me-voy--rogelio-edel--2025/fields/editorial.emotion"
+        ]
+      },
+      "energy": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.energy = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra (audio_ref solo nombra un fichero externo)",
+        "refs": [
+          "internal/provenance.json#works/me-voy--rogelio-edel--2025/fields/editorial.energy"
+        ]
+      },
+      "tempo_bpm": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.tempo_bpm = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra (audio_ref solo nombra un fichero externo)",
+        "refs": [
+          "internal/provenance.json#works/me-voy--rogelio-edel--2025/fields/editorial.tempo_bpm"
+        ]
+      },
+      "vocals_instrumental": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.vocals_instrumental = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra (audio_ref solo nombra un fichero externo)",
+        "refs": [
+          "internal/provenance.json#works/me-voy--rogelio-edel--2025/fields/editorial.vocals_instrumental"
+        ]
+      },
+      "vocal_type": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.vocal_type = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra (audio_ref solo nombra un fichero externo)",
+        "refs": [
+          "internal/provenance.json#works/me-voy--rogelio-edel--2025/fields/editorial.vocal_type"
+        ]
+      },
+      "language": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.language = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra (audio_ref solo nombra un fichero externo)",
+        "refs": [
+          "internal/provenance.json#works/me-voy--rogelio-edel--2025/fields/editorial.language"
+        ]
+      },
+      "theme": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.theme = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra (audio_ref solo nombra un fichero externo)",
+        "refs": [
+          "internal/provenance.json#works/me-voy--rogelio-edel--2025/fields/editorial.theme"
+        ]
+      },
+      "use_scene": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.use_scene = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra (audio_ref solo nombra un fichero externo)",
+        "refs": [
+          "internal/provenance.json#works/me-voy--rogelio-edel--2025/fields/editorial.use_scene"
+        ]
+      },
+      "tempo_class": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin tempo_bpm del que derivarlo; free_time solo puede fijarlo una persona tras escuchar",
+        "refs": [
+          "tempo_bpm"
+        ]
+      }
+    },
+    "como-decirte--luis-guinea--2022": {
+      "genre": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.genre = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra (audio_ref solo nombra un fichero externo)",
+        "refs": [
+          "internal/provenance.json#works/como-decirte--luis-guinea--2022/fields/editorial.genre"
+        ]
+      },
+      "subgenre": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.subgenre = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra (audio_ref solo nombra un fichero externo)",
+        "refs": [
+          "internal/provenance.json#works/como-decirte--luis-guinea--2022/fields/editorial.subgenre"
+        ]
+      },
+      "mood": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.mood = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra (audio_ref solo nombra un fichero externo)",
+        "refs": [
+          "internal/provenance.json#works/como-decirte--luis-guinea--2022/fields/editorial.mood"
+        ]
+      },
+      "emotion": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.emotion = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra (audio_ref solo nombra un fichero externo)",
+        "refs": [
+          "internal/provenance.json#works/como-decirte--luis-guinea--2022/fields/editorial.emotion"
+        ]
+      },
+      "energy": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.energy = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra (audio_ref solo nombra un fichero externo)",
+        "refs": [
+          "internal/provenance.json#works/como-decirte--luis-guinea--2022/fields/editorial.energy"
+        ]
+      },
+      "tempo_bpm": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.tempo_bpm = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra (audio_ref solo nombra un fichero externo)",
+        "refs": [
+          "internal/provenance.json#works/como-decirte--luis-guinea--2022/fields/editorial.tempo_bpm"
+        ]
+      },
+      "vocals_instrumental": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.vocals_instrumental = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra (audio_ref solo nombra un fichero externo)",
+        "refs": [
+          "internal/provenance.json#works/como-decirte--luis-guinea--2022/fields/editorial.vocals_instrumental"
+        ]
+      },
+      "vocal_type": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.vocal_type = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra (audio_ref solo nombra un fichero externo)",
+        "refs": [
+          "internal/provenance.json#works/como-decirte--luis-guinea--2022/fields/editorial.vocal_type"
+        ]
+      },
+      "language": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.language = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra (audio_ref solo nombra un fichero externo)",
+        "refs": [
+          "internal/provenance.json#works/como-decirte--luis-guinea--2022/fields/editorial.language"
+        ]
+      },
+      "theme": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.theme = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra (audio_ref solo nombra un fichero externo)",
+        "refs": [
+          "internal/provenance.json#works/como-decirte--luis-guinea--2022/fields/editorial.theme"
+        ]
+      },
+      "use_scene": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.use_scene = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra (audio_ref solo nombra un fichero externo)",
+        "refs": [
+          "internal/provenance.json#works/como-decirte--luis-guinea--2022/fields/editorial.use_scene"
+        ]
+      },
+      "tempo_class": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin tempo_bpm del que derivarlo; free_time solo puede fijarlo una persona tras escuchar",
+        "refs": [
+          "tempo_bpm"
+        ]
+      }
+    },
+    "aleluya-en-la-tierra--patty-gleason--2020": {
+      "genre": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.genre = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra ni audio_ref en las fuentes",
+        "refs": [
+          "internal/provenance.json#works/aleluya-en-la-tierra--patty-gleason--2020/fields/editorial.genre"
+        ]
+      },
+      "subgenre": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.subgenre = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra ni audio_ref en las fuentes",
+        "refs": [
+          "internal/provenance.json#works/aleluya-en-la-tierra--patty-gleason--2020/fields/editorial.subgenre"
+        ]
+      },
+      "mood": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.mood = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra ni audio_ref en las fuentes",
+        "refs": [
+          "internal/provenance.json#works/aleluya-en-la-tierra--patty-gleason--2020/fields/editorial.mood"
+        ]
+      },
+      "emotion": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.emotion = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra ni audio_ref en las fuentes",
+        "refs": [
+          "internal/provenance.json#works/aleluya-en-la-tierra--patty-gleason--2020/fields/editorial.emotion"
+        ]
+      },
+      "energy": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.energy = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra ni audio_ref en las fuentes",
+        "refs": [
+          "internal/provenance.json#works/aleluya-en-la-tierra--patty-gleason--2020/fields/editorial.energy"
+        ]
+      },
+      "tempo_bpm": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.tempo_bpm = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra ni audio_ref en las fuentes",
+        "refs": [
+          "internal/provenance.json#works/aleluya-en-la-tierra--patty-gleason--2020/fields/editorial.tempo_bpm"
+        ]
+      },
+      "vocals_instrumental": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.vocals_instrumental = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra ni audio_ref en las fuentes",
+        "refs": [
+          "internal/provenance.json#works/aleluya-en-la-tierra--patty-gleason--2020/fields/editorial.vocals_instrumental"
+        ]
+      },
+      "vocal_type": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.vocal_type = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra ni audio_ref en las fuentes",
+        "refs": [
+          "internal/provenance.json#works/aleluya-en-la-tierra--patty-gleason--2020/fields/editorial.vocal_type"
+        ]
+      },
+      "language": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.language = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra ni audio_ref en las fuentes",
+        "refs": [
+          "internal/provenance.json#works/aleluya-en-la-tierra--patty-gleason--2020/fields/editorial.language"
+        ]
+      },
+      "theme": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.theme = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra ni audio_ref en las fuentes",
+        "refs": [
+          "internal/provenance.json#works/aleluya-en-la-tierra--patty-gleason--2020/fields/editorial.theme"
+        ]
+      },
+      "use_scene": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.use_scene = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra ni audio_ref en las fuentes",
+        "refs": [
+          "internal/provenance.json#works/aleluya-en-la-tierra--patty-gleason--2020/fields/editorial.use_scene"
+        ]
+      },
+      "tempo_class": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin tempo_bpm del que derivarlo; free_time solo puede fijarlo una persona tras escuchar",
+        "refs": [
+          "tempo_bpm"
+        ]
+      }
+    },
+    "a-escondidas--isabella-macias--2018": {
+      "genre": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.genre = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra (audio_ref solo nombra un fichero externo)",
+        "refs": [
+          "internal/provenance.json#works/a-escondidas--isabella-macias--2018/fields/editorial.genre"
+        ]
+      },
+      "subgenre": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.subgenre = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra (audio_ref solo nombra un fichero externo)",
+        "refs": [
+          "internal/provenance.json#works/a-escondidas--isabella-macias--2018/fields/editorial.subgenre"
+        ]
+      },
+      "mood": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.mood = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra (audio_ref solo nombra un fichero externo)",
+        "refs": [
+          "internal/provenance.json#works/a-escondidas--isabella-macias--2018/fields/editorial.mood"
+        ]
+      },
+      "emotion": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.emotion = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra (audio_ref solo nombra un fichero externo)",
+        "refs": [
+          "internal/provenance.json#works/a-escondidas--isabella-macias--2018/fields/editorial.emotion"
+        ]
+      },
+      "energy": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.energy = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra (audio_ref solo nombra un fichero externo)",
+        "refs": [
+          "internal/provenance.json#works/a-escondidas--isabella-macias--2018/fields/editorial.energy"
+        ]
+      },
+      "tempo_bpm": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.tempo_bpm = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra (audio_ref solo nombra un fichero externo)",
+        "refs": [
+          "internal/provenance.json#works/a-escondidas--isabella-macias--2018/fields/editorial.tempo_bpm"
+        ]
+      },
+      "vocals_instrumental": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.vocals_instrumental = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra (audio_ref solo nombra un fichero externo)",
+        "refs": [
+          "internal/provenance.json#works/a-escondidas--isabella-macias--2018/fields/editorial.vocals_instrumental"
+        ]
+      },
+      "vocal_type": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.vocal_type = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra (audio_ref solo nombra un fichero externo)",
+        "refs": [
+          "internal/provenance.json#works/a-escondidas--isabella-macias--2018/fields/editorial.vocal_type"
+        ]
+      },
+      "language": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.language = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra (audio_ref solo nombra un fichero externo)",
+        "refs": [
+          "internal/provenance.json#works/a-escondidas--isabella-macias--2018/fields/editorial.language"
+        ]
+      },
+      "theme": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.theme = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra (audio_ref solo nombra un fichero externo)",
+        "refs": [
+          "internal/provenance.json#works/a-escondidas--isabella-macias--2018/fields/editorial.theme"
+        ]
+      },
+      "use_scene": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.use_scene = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra (audio_ref solo nombra un fichero externo)",
+        "refs": [
+          "internal/provenance.json#works/a-escondidas--isabella-macias--2018/fields/editorial.use_scene"
+        ]
+      },
+      "tempo_class": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin tempo_bpm del que derivarlo; free_time solo puede fijarlo una persona tras escuchar",
+        "refs": [
+          "tempo_bpm"
+        ]
+      }
+    },
+    "vida-tras-vida--ana-guinea--2024": {
+      "genre": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.genre = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra (audio_ref solo nombra un fichero externo)",
+        "refs": [
+          "internal/provenance.json#works/vida-tras-vida--ana-guinea--2024/fields/editorial.genre"
+        ]
+      },
+      "subgenre": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.subgenre = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra (audio_ref solo nombra un fichero externo)",
+        "refs": [
+          "internal/provenance.json#works/vida-tras-vida--ana-guinea--2024/fields/editorial.subgenre"
+        ]
+      },
+      "mood": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.mood = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra (audio_ref solo nombra un fichero externo)",
+        "refs": [
+          "internal/provenance.json#works/vida-tras-vida--ana-guinea--2024/fields/editorial.mood"
+        ]
+      },
+      "emotion": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.emotion = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra (audio_ref solo nombra un fichero externo)",
+        "refs": [
+          "internal/provenance.json#works/vida-tras-vida--ana-guinea--2024/fields/editorial.emotion"
+        ]
+      },
+      "energy": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.energy = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra (audio_ref solo nombra un fichero externo)",
+        "refs": [
+          "internal/provenance.json#works/vida-tras-vida--ana-guinea--2024/fields/editorial.energy"
+        ]
+      },
+      "tempo_bpm": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.tempo_bpm = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra (audio_ref solo nombra un fichero externo)",
+        "refs": [
+          "internal/provenance.json#works/vida-tras-vida--ana-guinea--2024/fields/editorial.tempo_bpm"
+        ]
+      },
+      "vocals_instrumental": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.vocals_instrumental = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra (audio_ref solo nombra un fichero externo)",
+        "refs": [
+          "internal/provenance.json#works/vida-tras-vida--ana-guinea--2024/fields/editorial.vocals_instrumental"
+        ]
+      },
+      "vocal_type": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.vocal_type = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra (audio_ref solo nombra un fichero externo)",
+        "refs": [
+          "internal/provenance.json#works/vida-tras-vida--ana-guinea--2024/fields/editorial.vocal_type"
+        ]
+      },
+      "language": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.language = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra (audio_ref solo nombra un fichero externo)",
+        "refs": [
+          "internal/provenance.json#works/vida-tras-vida--ana-guinea--2024/fields/editorial.language"
+        ]
+      },
+      "theme": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.theme = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra (audio_ref solo nombra un fichero externo)",
+        "refs": [
+          "internal/provenance.json#works/vida-tras-vida--ana-guinea--2024/fields/editorial.theme"
+        ]
+      },
+      "use_scene": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.use_scene = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra (audio_ref solo nombra un fichero externo)",
+        "refs": [
+          "internal/provenance.json#works/vida-tras-vida--ana-guinea--2024/fields/editorial.use_scene"
+        ]
+      },
+      "tempo_class": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin tempo_bpm del que derivarlo; free_time solo puede fijarlo una persona tras escuchar",
+        "refs": [
+          "tempo_bpm"
+        ]
+      }
+    },
+    "sunday-morning--rogelio-edel--2021": {
+      "genre": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.genre = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra (audio_ref solo nombra un fichero externo)",
+        "refs": [
+          "internal/provenance.json#works/sunday-morning--rogelio-edel--2021/fields/editorial.genre"
+        ]
+      },
+      "subgenre": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.subgenre = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra (audio_ref solo nombra un fichero externo)",
+        "refs": [
+          "internal/provenance.json#works/sunday-morning--rogelio-edel--2021/fields/editorial.subgenre"
+        ]
+      },
+      "mood": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.mood = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra (audio_ref solo nombra un fichero externo)",
+        "refs": [
+          "internal/provenance.json#works/sunday-morning--rogelio-edel--2021/fields/editorial.mood"
+        ]
+      },
+      "emotion": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.emotion = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra (audio_ref solo nombra un fichero externo)",
+        "refs": [
+          "internal/provenance.json#works/sunday-morning--rogelio-edel--2021/fields/editorial.emotion"
+        ]
+      },
+      "energy": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.energy = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra (audio_ref solo nombra un fichero externo)",
+        "refs": [
+          "internal/provenance.json#works/sunday-morning--rogelio-edel--2021/fields/editorial.energy"
+        ]
+      },
+      "tempo_bpm": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.tempo_bpm = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra (audio_ref solo nombra un fichero externo)",
+        "refs": [
+          "internal/provenance.json#works/sunday-morning--rogelio-edel--2021/fields/editorial.tempo_bpm"
+        ]
+      },
+      "vocals_instrumental": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.vocals_instrumental = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra (audio_ref solo nombra un fichero externo)",
+        "refs": [
+          "internal/provenance.json#works/sunday-morning--rogelio-edel--2021/fields/editorial.vocals_instrumental"
+        ]
+      },
+      "vocal_type": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.vocal_type = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra (audio_ref solo nombra un fichero externo)",
+        "refs": [
+          "internal/provenance.json#works/sunday-morning--rogelio-edel--2021/fields/editorial.vocal_type"
+        ]
+      },
+      "language": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.language = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra (audio_ref solo nombra un fichero externo)",
+        "refs": [
+          "internal/provenance.json#works/sunday-morning--rogelio-edel--2021/fields/editorial.language"
+        ]
+      },
+      "theme": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.theme = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra (audio_ref solo nombra un fichero externo)",
+        "refs": [
+          "internal/provenance.json#works/sunday-morning--rogelio-edel--2021/fields/editorial.theme"
+        ]
+      },
+      "use_scene": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.use_scene = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra (audio_ref solo nombra un fichero externo)",
+        "refs": [
+          "internal/provenance.json#works/sunday-morning--rogelio-edel--2021/fields/editorial.use_scene"
+        ]
+      },
+      "tempo_class": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin tempo_bpm del que derivarlo; free_time solo puede fijarlo una persona tras escuchar",
+        "refs": [
+          "tempo_bpm"
+        ]
+      }
+    },
+    "sublime-gracia--patty-gleason--2020": {
+      "genre": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.genre = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra ni audio_ref en las fuentes",
+        "refs": [
+          "internal/provenance.json#works/sublime-gracia--patty-gleason--2020/fields/editorial.genre"
+        ]
+      },
+      "subgenre": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.subgenre = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra ni audio_ref en las fuentes",
+        "refs": [
+          "internal/provenance.json#works/sublime-gracia--patty-gleason--2020/fields/editorial.subgenre"
+        ]
+      },
+      "mood": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.mood = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra ni audio_ref en las fuentes",
+        "refs": [
+          "internal/provenance.json#works/sublime-gracia--patty-gleason--2020/fields/editorial.mood"
+        ]
+      },
+      "emotion": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.emotion = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra ni audio_ref en las fuentes",
+        "refs": [
+          "internal/provenance.json#works/sublime-gracia--patty-gleason--2020/fields/editorial.emotion"
+        ]
+      },
+      "energy": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.energy = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra ni audio_ref en las fuentes",
+        "refs": [
+          "internal/provenance.json#works/sublime-gracia--patty-gleason--2020/fields/editorial.energy"
+        ]
+      },
+      "tempo_bpm": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.tempo_bpm = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra ni audio_ref en las fuentes",
+        "refs": [
+          "internal/provenance.json#works/sublime-gracia--patty-gleason--2020/fields/editorial.tempo_bpm"
+        ]
+      },
+      "vocals_instrumental": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.vocals_instrumental = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra ni audio_ref en las fuentes",
+        "refs": [
+          "internal/provenance.json#works/sublime-gracia--patty-gleason--2020/fields/editorial.vocals_instrumental"
+        ]
+      },
+      "vocal_type": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.vocal_type = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra ni audio_ref en las fuentes",
+        "refs": [
+          "internal/provenance.json#works/sublime-gracia--patty-gleason--2020/fields/editorial.vocal_type"
+        ]
+      },
+      "language": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.language = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra ni audio_ref en las fuentes",
+        "refs": [
+          "internal/provenance.json#works/sublime-gracia--patty-gleason--2020/fields/editorial.language"
+        ]
+      },
+      "theme": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.theme = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra ni audio_ref en las fuentes",
+        "refs": [
+          "internal/provenance.json#works/sublime-gracia--patty-gleason--2020/fields/editorial.theme"
+        ]
+      },
+      "use_scene": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.use_scene = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra ni audio_ref en las fuentes",
+        "refs": [
+          "internal/provenance.json#works/sublime-gracia--patty-gleason--2020/fields/editorial.use_scene"
+        ]
+      },
+      "tempo_class": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin tempo_bpm del que derivarlo; free_time solo puede fijarlo una persona tras escuchar",
+        "refs": [
+          "tempo_bpm"
+        ]
+      }
+    },
+    "me-llamas-version-acustica--segundo-piso--2017": {
+      "genre": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.genre = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra (audio_ref solo nombra un fichero externo)",
+        "refs": [
+          "internal/provenance.json#works/me-llamas-version-acustica--segundo-piso--2017/fields/editorial.genre"
+        ]
+      },
+      "subgenre": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.subgenre = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra (audio_ref solo nombra un fichero externo)",
+        "refs": [
+          "internal/provenance.json#works/me-llamas-version-acustica--segundo-piso--2017/fields/editorial.subgenre"
+        ]
+      },
+      "mood": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.mood = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra (audio_ref solo nombra un fichero externo)",
+        "refs": [
+          "internal/provenance.json#works/me-llamas-version-acustica--segundo-piso--2017/fields/editorial.mood"
+        ]
+      },
+      "emotion": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.emotion = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra (audio_ref solo nombra un fichero externo)",
+        "refs": [
+          "internal/provenance.json#works/me-llamas-version-acustica--segundo-piso--2017/fields/editorial.emotion"
+        ]
+      },
+      "energy": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.energy = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra (audio_ref solo nombra un fichero externo)",
+        "refs": [
+          "internal/provenance.json#works/me-llamas-version-acustica--segundo-piso--2017/fields/editorial.energy"
+        ]
+      },
+      "tempo_bpm": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.tempo_bpm = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra (audio_ref solo nombra un fichero externo)",
+        "refs": [
+          "internal/provenance.json#works/me-llamas-version-acustica--segundo-piso--2017/fields/editorial.tempo_bpm"
+        ]
+      },
+      "vocals_instrumental": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.vocals_instrumental = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra (audio_ref solo nombra un fichero externo)",
+        "refs": [
+          "internal/provenance.json#works/me-llamas-version-acustica--segundo-piso--2017/fields/editorial.vocals_instrumental"
+        ]
+      },
+      "vocal_type": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.vocal_type = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra (audio_ref solo nombra un fichero externo)",
+        "refs": [
+          "internal/provenance.json#works/me-llamas-version-acustica--segundo-piso--2017/fields/editorial.vocal_type"
+        ]
+      },
+      "language": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.language = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra (audio_ref solo nombra un fichero externo)",
+        "refs": [
+          "internal/provenance.json#works/me-llamas-version-acustica--segundo-piso--2017/fields/editorial.language"
+        ]
+      },
+      "theme": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.theme = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra (audio_ref solo nombra un fichero externo)",
+        "refs": [
+          "internal/provenance.json#works/me-llamas-version-acustica--segundo-piso--2017/fields/editorial.theme"
+        ]
+      },
+      "use_scene": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.use_scene = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra (audio_ref solo nombra un fichero externo)",
+        "refs": [
+          "internal/provenance.json#works/me-llamas-version-acustica--segundo-piso--2017/fields/editorial.use_scene"
+        ]
+      },
+      "tempo_class": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin tempo_bpm del que derivarlo; free_time solo puede fijarlo una persona tras escuchar",
+        "refs": [
+          "tempo_bpm"
+        ]
+      }
+    },
+    "close-to-you-cover--ana-guinea--2020": {
+      "genre": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.genre = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra (audio_ref solo nombra un fichero externo)",
+        "refs": [
+          "internal/provenance.json#works/close-to-you-cover--ana-guinea--2020/fields/editorial.genre"
+        ]
+      },
+      "subgenre": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.subgenre = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra (audio_ref solo nombra un fichero externo)",
+        "refs": [
+          "internal/provenance.json#works/close-to-you-cover--ana-guinea--2020/fields/editorial.subgenre"
+        ]
+      },
+      "mood": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.mood = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra (audio_ref solo nombra un fichero externo)",
+        "refs": [
+          "internal/provenance.json#works/close-to-you-cover--ana-guinea--2020/fields/editorial.mood"
+        ]
+      },
+      "emotion": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.emotion = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra (audio_ref solo nombra un fichero externo)",
+        "refs": [
+          "internal/provenance.json#works/close-to-you-cover--ana-guinea--2020/fields/editorial.emotion"
+        ]
+      },
+      "energy": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.energy = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra (audio_ref solo nombra un fichero externo)",
+        "refs": [
+          "internal/provenance.json#works/close-to-you-cover--ana-guinea--2020/fields/editorial.energy"
+        ]
+      },
+      "tempo_bpm": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.tempo_bpm = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra (audio_ref solo nombra un fichero externo)",
+        "refs": [
+          "internal/provenance.json#works/close-to-you-cover--ana-guinea--2020/fields/editorial.tempo_bpm"
+        ]
+      },
+      "vocals_instrumental": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.vocals_instrumental = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra (audio_ref solo nombra un fichero externo)",
+        "refs": [
+          "internal/provenance.json#works/close-to-you-cover--ana-guinea--2020/fields/editorial.vocals_instrumental"
+        ]
+      },
+      "vocal_type": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.vocal_type = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra (audio_ref solo nombra un fichero externo)",
+        "refs": [
+          "internal/provenance.json#works/close-to-you-cover--ana-guinea--2020/fields/editorial.vocal_type"
+        ]
+      },
+      "language": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.language = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra (audio_ref solo nombra un fichero externo)",
+        "refs": [
+          "internal/provenance.json#works/close-to-you-cover--ana-guinea--2020/fields/editorial.language"
+        ]
+      },
+      "theme": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.theme = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra (audio_ref solo nombra un fichero externo)",
+        "refs": [
+          "internal/provenance.json#works/close-to-you-cover--ana-guinea--2020/fields/editorial.theme"
+        ]
+      },
+      "use_scene": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.use_scene = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra (audio_ref solo nombra un fichero externo)",
+        "refs": [
+          "internal/provenance.json#works/close-to-you-cover--ana-guinea--2020/fields/editorial.use_scene"
+        ]
+      },
+      "tempo_class": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin tempo_bpm del que derivarlo; free_time solo puede fijarlo una persona tras escuchar",
+        "refs": [
+          "tempo_bpm"
+        ]
+      }
+    },
+    "ya-no-sigo-esperando--rogelio-edel--2023": {
+      "genre": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.genre = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra ni audio_ref en las fuentes",
+        "refs": [
+          "internal/provenance.json#works/ya-no-sigo-esperando--rogelio-edel--2023/fields/editorial.genre"
+        ]
+      },
+      "subgenre": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.subgenre = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra ni audio_ref en las fuentes",
+        "refs": [
+          "internal/provenance.json#works/ya-no-sigo-esperando--rogelio-edel--2023/fields/editorial.subgenre"
+        ]
+      },
+      "mood": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.mood = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra ni audio_ref en las fuentes",
+        "refs": [
+          "internal/provenance.json#works/ya-no-sigo-esperando--rogelio-edel--2023/fields/editorial.mood"
+        ]
+      },
+      "emotion": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.emotion = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra ni audio_ref en las fuentes",
+        "refs": [
+          "internal/provenance.json#works/ya-no-sigo-esperando--rogelio-edel--2023/fields/editorial.emotion"
+        ]
+      },
+      "energy": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.energy = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra ni audio_ref en las fuentes",
+        "refs": [
+          "internal/provenance.json#works/ya-no-sigo-esperando--rogelio-edel--2023/fields/editorial.energy"
+        ]
+      },
+      "tempo_bpm": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.tempo_bpm = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra ni audio_ref en las fuentes",
+        "refs": [
+          "internal/provenance.json#works/ya-no-sigo-esperando--rogelio-edel--2023/fields/editorial.tempo_bpm"
+        ]
+      },
+      "vocals_instrumental": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.vocals_instrumental = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra ni audio_ref en las fuentes",
+        "refs": [
+          "internal/provenance.json#works/ya-no-sigo-esperando--rogelio-edel--2023/fields/editorial.vocals_instrumental"
+        ]
+      },
+      "vocal_type": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.vocal_type = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra ni audio_ref en las fuentes",
+        "refs": [
+          "internal/provenance.json#works/ya-no-sigo-esperando--rogelio-edel--2023/fields/editorial.vocal_type"
+        ]
+      },
+      "language": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.language = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra ni audio_ref en las fuentes",
+        "refs": [
+          "internal/provenance.json#works/ya-no-sigo-esperando--rogelio-edel--2023/fields/editorial.language"
+        ]
+      },
+      "theme": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.theme = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra ni audio_ref en las fuentes",
+        "refs": [
+          "internal/provenance.json#works/ya-no-sigo-esperando--rogelio-edel--2023/fields/editorial.theme"
+        ]
+      },
+      "use_scene": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.use_scene = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra ni audio_ref en las fuentes",
+        "refs": [
+          "internal/provenance.json#works/ya-no-sigo-esperando--rogelio-edel--2023/fields/editorial.use_scene"
+        ]
+      },
+      "tempo_class": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin tempo_bpm del que derivarlo; free_time solo puede fijarlo una persona tras escuchar",
+        "refs": [
+          "tempo_bpm"
+        ]
+      }
+    },
+    "i-ll-be-home-for-christmas--louisiana--2012": {
+      "genre": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.genre = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra ni audio_ref en las fuentes",
+        "refs": [
+          "internal/provenance.json#works/i-ll-be-home-for-christmas--louisiana--2012/fields/editorial.genre"
+        ]
+      },
+      "subgenre": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.subgenre = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra ni audio_ref en las fuentes",
+        "refs": [
+          "internal/provenance.json#works/i-ll-be-home-for-christmas--louisiana--2012/fields/editorial.subgenre"
+        ]
+      },
+      "mood": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.mood = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra ni audio_ref en las fuentes",
+        "refs": [
+          "internal/provenance.json#works/i-ll-be-home-for-christmas--louisiana--2012/fields/editorial.mood"
+        ]
+      },
+      "emotion": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.emotion = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra ni audio_ref en las fuentes",
+        "refs": [
+          "internal/provenance.json#works/i-ll-be-home-for-christmas--louisiana--2012/fields/editorial.emotion"
+        ]
+      },
+      "energy": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.energy = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra ni audio_ref en las fuentes",
+        "refs": [
+          "internal/provenance.json#works/i-ll-be-home-for-christmas--louisiana--2012/fields/editorial.energy"
+        ]
+      },
+      "tempo_bpm": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.tempo_bpm = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra ni audio_ref en las fuentes",
+        "refs": [
+          "internal/provenance.json#works/i-ll-be-home-for-christmas--louisiana--2012/fields/editorial.tempo_bpm"
+        ]
+      },
+      "vocals_instrumental": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.vocals_instrumental = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra ni audio_ref en las fuentes",
+        "refs": [
+          "internal/provenance.json#works/i-ll-be-home-for-christmas--louisiana--2012/fields/editorial.vocals_instrumental"
+        ]
+      },
+      "vocal_type": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.vocal_type = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra ni audio_ref en las fuentes",
+        "refs": [
+          "internal/provenance.json#works/i-ll-be-home-for-christmas--louisiana--2012/fields/editorial.vocal_type"
+        ]
+      },
+      "language": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.language = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra ni audio_ref en las fuentes",
+        "refs": [
+          "internal/provenance.json#works/i-ll-be-home-for-christmas--louisiana--2012/fields/editorial.language"
+        ]
+      },
+      "theme": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.theme = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra ni audio_ref en las fuentes",
+        "refs": [
+          "internal/provenance.json#works/i-ll-be-home-for-christmas--louisiana--2012/fields/editorial.theme"
+        ]
+      },
+      "use_scene": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin evidencia: procedencia editorial.use_scene = pendiente_clasificacion (Sin dato en ninguna fuente. Clasificación manual pendiente.); no hay audio local de esta obra ni audio_ref en las fuentes",
+        "refs": [
+          "internal/provenance.json#works/i-ll-be-home-for-christmas--louisiana--2012/fields/editorial.use_scene"
+        ]
+      },
+      "tempo_class": {
+        "value": "",
+        "evidence_class": "pendiente_humano",
+        "mechanism": "sin tempo_bpm del que derivarlo; free_time solo puede fijarlo una persona tras escuchar",
+        "refs": [
+          "tempo_bpm"
+        ]
+      }
+    }
+  },
+  "review_flags": {
+    "antes-de-irme--luis-guinea--2023": [
+      "audio local One Page Luis Guinea/assets/Antes De Irme.mp3 con el título de la obra, pero duración 245.784 s frente a 294.867 s de duration_ms (diferencia 49.083 s; tolerancia 1.0 s)"
+    ],
+    "lo-que-queda-de-mi--escala-de-grises--2016": [
+      "conflicto C086 pendiente en apple_music.url (slug_no_coincide_con_titulo)"
+    ],
+    "contigo-aprendi-cover--ana-guinea--2020": [],
+    "me-voy--rogelio-edel--2025": [],
+    "como-decirte--luis-guinea--2022": [],
+    "aleluya-en-la-tierra--patty-gleason--2020": [
+      "conflicto C016 pendiente en isrc (vacio_en_fuente_principal)",
+      "sin audio_ref en las fuentes: no hay máster identificado para escuchar"
+    ],
+    "a-escondidas--isabella-macias--2018": [],
+    "vida-tras-vida--ana-guinea--2024": [],
+    "sunday-morning--rogelio-edel--2021": [
+      "conflicto C128 pendiente en spotify.track_id (id_spotify_alternativo)"
+    ],
+    "sublime-gracia--patty-gleason--2020": [
+      "conflicto C125 pendiente en isrc (vacio_en_fuente_principal)",
+      "sin audio_ref en las fuentes: no hay máster identificado para escuchar"
+    ],
+    "me-llamas-version-acustica--segundo-piso--2017": [],
+    "close-to-you-cover--ana-guinea--2020": [],
+    "ya-no-sigo-esperando--rogelio-edel--2023": [
+      "sin audio_ref en las fuentes: no hay máster identificado para escuchar"
+    ],
+    "i-ll-be-home-for-christmas--louisiana--2012": [
+      "sin audio_ref en las fuentes: no hay máster identificado para escuchar"
+    ]
+  },
+  "coverage": {
+    "genre": {
+      "objetivo": 0,
+      "analisis_audio": 0,
+      "pendiente_humano": 14
+    },
+    "subgenre": {
+      "objetivo": 0,
+      "analisis_audio": 0,
+      "pendiente_humano": 14
+    },
+    "mood": {
+      "objetivo": 0,
+      "analisis_audio": 0,
+      "pendiente_humano": 14
+    },
+    "emotion": {
+      "objetivo": 0,
+      "analisis_audio": 0,
+      "pendiente_humano": 14
+    },
+    "energy": {
+      "objetivo": 0,
+      "analisis_audio": 0,
+      "pendiente_humano": 14
+    },
+    "tempo_bpm": {
+      "objetivo": 0,
+      "analisis_audio": 0,
+      "pendiente_humano": 14
+    },
+    "vocals_instrumental": {
+      "objetivo": 0,
+      "analisis_audio": 0,
+      "pendiente_humano": 14
+    },
+    "vocal_type": {
+      "objetivo": 0,
+      "analisis_audio": 0,
+      "pendiente_humano": 14
+    },
+    "language": {
+      "objetivo": 0,
+      "analisis_audio": 0,
+      "pendiente_humano": 14
+    },
+    "theme": {
+      "objetivo": 0,
+      "analisis_audio": 0,
+      "pendiente_humano": 14
+    },
+    "use_scene": {
+      "objetivo": 0,
+      "analisis_audio": 0,
+      "pendiente_humano": 14
+    },
+    "tempo_class": {
+      "objetivo": 0,
+      "analisis_audio": 0,
+      "pendiente_humano": 14
+    }
+  }
+}
