@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Baja · La Trampa del Streaming</title>
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="data:,">
+<meta name="trampa-api" content="">
+<link rel="stylesheet" href="../../css/trampa.css">
+</head>
+<body data-page="baja">
+<a class="skip-link" href="#content">Saltar al contenido</a>
+<header class="t-header"><div class="wrap"><a class="t-brand" href="../">LUIS GUINEA <span>/ La Trampa del Streaming</span></a></div></header>
+<main id="content" class="page"><div class="wrap"><div id="unsub-panel" class="panel" aria-live="polite">
+ <div data-state="choose" hidden>
+  <p class="kicker">Tus preferencias</p>
+  <h1>¿Qué quieres hacer?</h1>
+  <p><strong>Darte de baja</strong> deja de enviarte noticias del libro. Conservas el acceso a la guía.</p>
+  <p><button id="btn-unsub" class="btn" type="button">Darme de baja</button></p>
+  <p style="margin-top:2rem"><strong>Borrar tus datos</strong> elimina tu correo y tu nombre de nuestros registros. Después no podremos enviarte nada, tampoco la guía.</p>
+  <p><button id="btn-erase" class="btn btn-ghost" type="button">Borrar mis datos</button></p>
+  <div id="erase-confirm" hidden><p>¿Seguro? Esta acción no se puede deshacer.</p><p><button id="btn-erase-yes" class="btn btn-ghost" type="button">Sí, borrar mis datos</button></p></div>
+  <p id="unsub-status" class="form-status" role="status" aria-live="polite"></p>
+ </div>
+ <div data-state="unsubscribed" hidden><p class="kicker">Hecho</p><h1>Te has dado de baja</h1><p>No volverás a recibir noticias del libro. Si cambias de opinión, puedes apuntarte de nuevo desde la <a href="../">página del libro</a>.</p></div>
+ <div data-state="erased" hidden><p class="kicker">Hecho</p><h1>Hemos borrado tus datos</h1><p>Tu correo y tu nombre ya no están en nuestros registros. Solo conservamos, sin datos personales, la constancia de que retiraste tu consentimiento.</p></div>
+ <div data-state="missing" hidden><p class="kicker">Baja</p><h1>Usa el enlace de tu correo</h1><p>Para darte de baja abre el enlace que aparece al final de cualquier correo que te hayamos enviado, o escribe a la dirección de la <a href="../privacidad/">política de privacidad</a>.</p></div>
+</div></div></main>
+<footer class="t-footer"><div class="wrap"><p>© Luis Guinea · La Trampa del Streaming</p><ul><li><a href="../">El libro</a></li><li><a href="../privacidad/">Privacidad</a></li></ul></div></footer>
+<script src="../../js/trampa.js"></script>
+</body>
+</html>

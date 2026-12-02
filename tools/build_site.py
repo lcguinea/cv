@@ -51,7 +51,11 @@ import formacion_content  # noqa: E402
 SUBSCRIPTION_FILES = (("alumnos/index.html", "formacion/condiciones/index.html", "js/plans.js", "js/alumnos.js")
                       if formacion_content.SUBSCRIPTIONS["published"] else ())
 PAGES = PAGES + SUBSCRIPTION_FILES[:2]
-STATIC_FILES = PAGES + SUBSCRIPTION_FILES[2:] + (
+# La Trampa del Streaming (book pre-launch): published only once tools/trampa_content.py says so.
+import trampa_content  # noqa: E402
+
+PAGES = PAGES + (trampa_content.PAGES if trampa_content.PUBLISHED else ())
+STATIC_FILES = PAGES + SUBSCRIPTION_FILES[2:] + (trampa_content.ASSETS if trampa_content.PUBLISHED else ()) + (
     "robots.txt",
     "sitemap.xml",
     "css/styles.css",

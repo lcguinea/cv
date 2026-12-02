@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tu guía · La Trampa del Streaming</title>
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="data:,">
+<meta name="trampa-api" content="">
+<link rel="stylesheet" href="../../css/trampa.css">
+</head>
+<body data-page="guia">
+<a class="skip-link" href="#content">Saltar al contenido</a>
+<header class="t-header"><div class="wrap"><a class="t-brand" href="../">LUIS GUINEA <span>/ La Trampa del Streaming</span></a></div></header>
+<main id="content" class="page"><div class="wrap"><div id="guide-panel" class="panel" aria-live="polite">
+ <div data-state="loading"><p class="kicker">Un momento</p><h1>Comprobando tu enlace…</h1></div>
+ <div data-state="ready" hidden>
+  <p class="kicker">Correo confirmado</p>
+  <h1>Aquí tienes tu guía</h1>
+  <p>«Las 10 métricas que todo artista independiente debería medir», en PDF.</p>
+  <p><a id="guide-download" class="btn" href="#" target="_blank" rel="noopener noreferrer">Descargar la guía (PDF)</a></p>
+  <p id="guide-mail-note" class="muted" hidden>También te la hemos enviado por correo para que la tengas a mano.</p>
+  <section id="early-upsell" class="form-card" style="margin-top:2.5rem" aria-labelledby="early-t" hidden>
+   <h2 id="early-t" style="font-size:1.9rem">¿Quieres ser lector anticipado?</h2>
+   <p>Estoy escribiendo <strong>La Trampa del Streaming</strong>. Si te interesa, te escribiré cuando haya avances y cuando sepa cuándo y cómo podrás leerlo. Es opcional: la guía ya es tuya.</p>
+   <form id="early-form" novalidate>
+    <div class="check"><input id="e-consent" type="checkbox"><label for="e-consent">Acepto recibir por correo noticias sobre el libro. Puedo darme de baja en cualquier momento. <a href="../privacidad/">Privacidad</a>.</label></div>
+    <button class="btn" type="submit">Quiero ser lector anticipado</button>
+    <p id="early-status" class="form-status" role="status" aria-live="polite"></p>
+   </form>
+  </section>
+  <section id="early-already" class="success" style="margin-top:2.5rem" hidden>
+   <h2 style="font-size:1.9rem">Estás en la lista de lectores anticipados</h2>
+   <p>Gracias. Te escribiré cuando haya novedades del libro. Cada correo incluye un enlace para darte de baja.</p>
+  </section>
+ </div>
+ <div data-state="expired" hidden><p class="kicker">Enlace caducado</p><h1>Este enlace ha caducado</h1><p>Los enlaces de confirmación duran 48 horas. Pide la guía de nuevo y te enviaremos uno nuevo.</p><p><a class="btn" href="../#guia">Pedir la guía de nuevo</a></p></div>
+ <div data-state="invalid" hidden><p class="kicker">Enlace no válido</p><h1>No reconocemos este enlace</h1><p>Puede que esté incompleto. Abre el enlace directamente desde el último correo que te enviamos o pide la guía de nuevo.</p><p><a class="btn" href="../#guia">Pedir la guía</a></p></div>
+ <div data-state="missing" hidden><p class="kicker">Guía gratuita</p><h1>Pide tu guía</h1><p>Para descargar la guía necesitas el enlace que te enviamos por correo.</p><p><a class="btn" href="../#guia">Ir a la guía gratuita</a></p></div>
+ <div data-state="unavailable" hidden><p class="kicker">Guía</p><h1>La guía no está disponible ahora mismo</h1><p>Tu correo está confirmado. Inténtalo de nuevo más tarde con el enlace de tu correo.</p></div>
+ <div data-state="error" hidden><p class="kicker">Error</p><h1>Algo ha fallado</h1><p>No hemos podido comprobar tu enlace. Revisa tu conexión y vuelve a abrir el enlace del correo en unos minutos.</p></div>
+</div></div></main>
+<footer class="t-footer"><div class="wrap"><p>© Luis Guinea · La Trampa del Streaming</p><ul><li><a href="../">El libro</a></li><li><a href="../privacidad/">Privacidad</a></li></ul></div></footer>
+<script src="../../js/trampa.js"></script>
+</body>
+</html>
