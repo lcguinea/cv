@@ -110,6 +110,17 @@ class Pages(unittest.TestCase):
             self.assertIn('content="noindex"', html)
             self.assertIn('name="referrer" content="no-referrer"', html)
 
+    def test_title_reads_as_the_book_name(self):
+        # Copy-paste, search engines and assistive tech read the text, not the CSS: the stacked spans need spaces.
+        h1 = re.search(r'<h1 id="titulo"[^>]*>(.*?)</h1>', read(LANDING)).group(1)
+        self.assertEqual(re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", h1)).strip(), "La Trampa del Streaming")
+
+    def test_no_unreleased_editorial_material_in_public_repo(self):
+        # The guide PDF would bypass the email gate; sources and cover proposals stay in the author's private Drive.
+        for p in (ROOT / "docs" / "la-trampa-del-streaming").rglob("*"):
+            self.assertNotIn(p.suffix.lower(), {".pdf", ".png", ".jpg", ".docx"}, p)
+        self.assertFalse((ROOT / "docs" / "la-trampa-del-streaming" / "guia-10-metricas").exists())
+
     def test_events_carry_no_identifiers(self):
         js = read(JS)
         call = re.search(r"body: JSON\.stringify\(\{ op: 'event'[^}]*\}\)", js).group(0)
