@@ -1,0 +1,71 @@
+# Cloudflare Worker: Instagram / Messenger auto-replies for La Trampa del Streaming (see worker.js, account.js).
+# NOT DEPLOYED. Deploy only with Luis's explicit authorisation: npx wrangler deploy (Luis's account; Workers Free plan
+# is enough: SQLite-backed Durable Objects and Cron Triggers are included).
+# Secrets are never written here:
+#   npx wrangler secret put META_APP_SECRET    # App secret of Luis's own Meta app (App settings → Basic), >= 16 chars
+#   npx wrangler secret put META_VERIFY_TOKEN  # random string >= 16 chars; the same one typed in the app's Webhooks setup
+#   npx wrangler secret put IG_ACCESS_TOKEN    # long-lived Instagram user token (instagram_business_basic,
+#                                              # instagram_business_manage_messages, instagram_business_manage_comments);
+#                                              # the Durable Object refreshes it daily and keeps the new one. Putting a
+#                                              # new secret here replaces it (and un-pauses the queue).
+#   npx wrangler secret put HEALTH_TOKEN       # optional, >= 24 chars: enables GET /meta/health (read-only) with Bearer auth
+#   npx wrangler secret put ADMIN_TOKEN        # optional, >= 32 chars, different from HEALTH_TOKEN: enables
+#                                              # POST /meta/admin/erase and /meta/admin/test-alert
+#   npx wrangler secret put TELEGRAM_BOT_TOKEN # optional: administrator alerts (dedicated bot from @BotFather)
+#   npx wrangler secret put TELEGRAM_CHAT_ID   # optional: Luis's chat id with that bot
+name = "luisguinea-meta-dm"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+workers_dev = true
+
+[vars]
+# graph.instagram.com = Instagram API with Instagram Login (no Facebook Page needed; recommended by Meta)
+# graph.facebook.com  = Instagram linked to a Facebook Page (Page token); needed for Messenger. No auto-refresh.
+GRAPH_HOST = "graph.instagram.com"
+# v27.0 checked 02-12-2026: no breaking change v24–v27 for /me/messages, comment replies, refresh_access_token,
+# subscribed_apps or the messages/comments webhooks (v23.0 is supported until 2027-10-08).
+GRAPH_VERSION = "v27.0"
+# off = never answer (default) · allowlist = only sender ids in ALLOWLIST (integration tests) · live = everyone
+REPLIES = "off"
+ALLOWLIST = ""
+# Accounts served: the Instagram professional account id (webhook entry.id) and, optionally, a Page id.
+IG_USER_ID = ""
+PAGE_ID = ""
+# Abuse protection: replies per person per day across all rules (each rule also has its own cooldown).
+MAX_PER_SENDER_DAY = "3"
+# Ambiguous DM outcome (timeout, network error, HTTP 5xx): "off" (default) = never resend, a reply may be lost but is
+# never duplicated; "on" = retry, a reply may arrive twice. Private replies to comments are always retried (Meta accepts
+# one per comment); public comment replies never.
+DM_AMBIGUOUS_RETRY = "off"
+# Data residency: "eu" = each account's Durable Object (queue, pseudonymised ids, encrypted token) runs and stores data
+# only in the EU. Fails closed. Decide before the first deploy: objects created under one setting are not visible under
+# the other. "" = no restriction (only for local runtimes that cannot emulate jurisdictions).
+DO_JURISDICTION = "eu"
+# "on" adds appsecret_proof to graph.facebook.com calls (only if "Require App Secret" is enabled in the Meta app).
+APPSECRET_PROOF = "off"
+
+# Keep the Worker's own logs (JSON lines without ids or texts) in the Cloudflare dashboard: Workers → meta-dm → Logs.
+# Automatic invocation logs are off: they record each request's URL, and the webhook handshake carries the verify
+# token in its query string. Traces stay off: their fetch spans record full URLs, and Telegram's API puts the bot token
+# in the URL (as does Instagram's refresh_access_token).
+[observability]
+enabled = true
+
+[observability.logs]
+enabled = true
+invocation_logs = false
+
+[observability.traces]
+enabled = false
+
+[[durable_objects.bindings]]
+name = "ACCOUNTS"
+class_name = "AccountAgent"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["AccountAgent"]
+
+[triggers]
+# Daily at 04:17 UTC: token refresh / expiry report / purge / wake queues.
+crons = ["17 4 * * *"]
