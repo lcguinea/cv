@@ -44,7 +44,7 @@ var UTM_RE = /^[a-z0-9._-]{1,60}$/;
 // Versiones de los textos que la persona ve al dar su consentimiento. Cambiar el texto obliga a cambiar la versión,
 // y el registro de consentimientos guarda la versión aceptada.
 var CONSENT_VERSIONS = ['lectores-2026-12-02-v1'];
-var PRIVACY_VERSION = 'privacidad-2026-12-03-v5';
+var PRIVACY_VERSION = 'privacidad-2026-12-03-v6';
 
 // Los cuatro documentos de la primera edición (Misión 009). Cada uno es un archivo de Drive compartido solo por enlace,
 // dentro de una carpeta de entrega que no contiene nada más. El script nunca abre Drive (sin permiso de Drive): solo
