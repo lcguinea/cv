@@ -196,17 +196,20 @@ export function extractItems(body, env) {
       commentId = String(commentId || ''); fromId = String(fromId || '');
       if (!COMMENT_ID_RE.test(commentId) || !ID_RE.test(fromId) || own.has(fromId) || typeof text !== 'string') continue;
       out.push({ account, trigger: { kind: 'comment', channel, account, text: text.slice(0, 2000), mediaId: mediaId ? String(mediaId) : undefined },
-        target: { comment_id: commentId }, senderId: fromId, dedupeKey: `c:${commentId}` });
+        target: { comment_id: commentId }, senderId: fromId, dedupeKey: `c:${commentId}`,
+        senderUsername: isObj(v.from) && typeof v.from.username === 'string' ? v.from.username.toLowerCase() : undefined });
     }
   }
   return out;
 }
 
 /** off = nobody · allowlist = only listed sender ids (Luis's test accounts) · live = everyone. */
-export function mayReply(env, senderId) {
+export function mayReply(env, senderId, senderUsername) {
   if (env.REPLIES === 'live') return true;
   if (env.REPLIES !== 'allowlist') return false;
-  return String(env.ALLOWLIST || '').split(',').map((s) => s.trim()).filter(Boolean).includes(senderId);
+  // Entries are sender ids, or "@username" (comments only: DM webhooks carry no username).
+  const list = String(env.ALLOWLIST || '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
+  return list.includes(String(senderId)) || (Boolean(senderUsername) && list.includes('@' + senderUsername));
 }
 
 /** The accounts this deployment serves (today one Instagram account and optionally one Page). */

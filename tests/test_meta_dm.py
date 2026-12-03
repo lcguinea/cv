@@ -44,7 +44,7 @@ class GatedConfiguration(unittest.TestCase):
 
     def test_replies_gate_is_explicit(self):
         self.assertRegex(self.toml, r'(?m)^REPLIES = "(off|allowlist|live)"$')
-        self.assertRegex(self.toml, r'(?m)^ALLOWLIST = "[0-9,]*"$')
+        self.assertRegex(self.toml, r'(?m)^ALLOWLIST = "[0-9a-z@._,]*"$')
         self.assertRegex(self.toml, r'(?m)^IG_USERNAME = "soyluisguinea"$')
         self.assertRegex(self.toml, r'(?m)^DO_JURISDICTION = "eu"$')
         rules = (DIR / "rules.js").read_text(encoding="utf-8")

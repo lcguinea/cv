@@ -251,6 +251,12 @@ const scenarios = {
     await al.rt.drain();
     assert.strictEqual(dms().length, 1, 'allowlist: only the listed tester is answered');
     assert.deepStrictEqual(dms()[0].body.recipient, { id: OTHER });
+    const byName = setup({ REPLIES: 'allowlist', ALLOWLIST: '@Fan', RULES: undefined });
+    await run(post(comment('TRAMPA', FAN, '18000000000000951')), byName.env);
+    await run(post(dm('TRAMPA', FAN)), byName.env);
+    await byName.rt.drain();
+    assert.strictEqual(dms().length, 1, '@username allows that commenter (case-insensitive), not DMs (no username there)');
+    assert.deepStrictEqual(dms()[0].body.recipient, { comment_id: '18000000000000951' });
   },
 
   async dm_keyword_gets_one_reply_with_dm_medium() {

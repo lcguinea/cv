@@ -84,7 +84,7 @@ async function webhook(request, env) {
     if (!rule) continue;
     try { buildMessage(rule, item.trigger.kind); } catch (e) { sum.invalid_rule++; log('rule_invalid', { rule: rule.id }, 'error'); continue; }
     sum.matched++;
-    if (!mayReply(env, item.senderId)) { sum.held++; continue; }
+    if (!mayReply(env, item.senderId, item.senderUsername)) { sum.held++; continue; }
     if (!byAccount.has(item.account)) byAccount.set(item.account, []);
     byAccount.get(item.account).push({ trigger: { kind: item.trigger.kind, channel: item.trigger.channel }, target: item.target,
       senderId: item.senderId, dedupeKey: item.dedupeKey, ruleId: rule.id });
