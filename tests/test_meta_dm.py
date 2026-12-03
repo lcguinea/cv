@@ -37,16 +37,18 @@ class MetaDmScenarios(unittest.TestCase):
                 self.assertEqual(outcome, "ok")
 
 
-class OffUntilAuthorised(unittest.TestCase):
+class GatedConfiguration(unittest.TestCase):
+    """Mission 015: the TRAMPA rule is active; REPLIES (off / allowlist / live) is the only gate and kill switch."""
     def setUp(self):
         self.toml = (DIR / "wrangler.toml").read_text(encoding="utf-8")
 
-    def test_replies_off_and_rules_disabled(self):
-        self.assertRegex(self.toml, r'(?m)^REPLIES = "off"$')
-        self.assertRegex(self.toml, r'(?m)^ALLOWLIST = ""$')
+    def test_replies_gate_is_explicit(self):
+        self.assertRegex(self.toml, r'(?m)^REPLIES = "(off|allowlist|live)"$')
+        self.assertRegex(self.toml, r'(?m)^ALLOWLIST = "[0-9,]*"$')
+        self.assertRegex(self.toml, r'(?m)^IG_USERNAME = "soyluisguinea"$')
+        self.assertRegex(self.toml, r'(?m)^DO_JURISDICTION = "eu"$')
         rules = (DIR / "rules.js").read_text(encoding="utf-8")
-        self.assertNotRegex(rules, r"enabled:\s*true")
-        self.assertRegex(rules, r"enabled:\s*false")
+        self.assertEqual(len(re.findall(r"enabled:\s*true", rules)), 1, "only the approved TRAMPA rule")
 
     def test_platform_declarations(self):
         self.assertRegex(self.toml, r'(?m)^GRAPH_VERSION = "v27\.0"$')

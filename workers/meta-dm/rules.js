@@ -16,26 +16,31 @@
 //   mediaIds       comment rules only: limit to these post/reel ids (omit = any post)
 //   payload        instead of keywords: fires on this quick-reply / postback payload
 //   cooldownHours  one reply per person and rule within this time (default 24)
-//   reply          { text, link: { url, utm: {source, campaign, content?} }, quickReplies?: [{title, payload}] }
-//                  utm_medium is set automatically: "comment" for comment-triggered replies, "dm" for DMs
+//   reply          { text, link: { url, utm: {source, medium?, campaign, content?} }, quickReplies?: [{title, payload}] }
+//                  text may contain {link} (the tracked URL goes there); otherwise the link goes after the text.
+//                  utm.medium: a string, or {comment, dm} per trigger; omitted = "comment" / "dm"
 //   publicReply    comment rules only: short public answer under the comment, sent after the private reply
 
 export const RULES = [
   {
     id: 'guia-trampa',
-    enabled: false,
+    enabled: true, // Mission 015 (03-12-2026): activation authorised by Luis; REPLIES in wrangler.toml is the gate
     channels: ['instagram'],
     on: ['dm', 'comment'],
     keywords: ['TRAMPA'],
     match: 'word',
     cooldownHours: 24,
     reply: {
-      text: 'Aquí tienes la guía gratuita de La Trampa del Streaming:',
+      // Approved copy (Mission 015). {link} is replaced by the tracked URL for the trigger.
+      text: '¡Hola! Gracias por tu interés 😊\n\n' +
+        'Preparé una guía gratuita sobre las 10 métricas que considero fundamentales para construir una carrera musical ' +
+        'independiente con mayor conciencia y criterio.\n\n' +
+        'Puedes descargarla aquí:\n\n{link}\n\nEspero que te resulte útil.\n\nLuis',
       link: {
         url: 'https://luisguinea.com/la-trampa-del-streaming/',
-        utm: { source: 'instagram', campaign: 'trampa-wrapped-2026' },
+        utm: { source: 'instagram', medium: { comment: 'comment_dm', dm: 'direct_dm' }, campaign: 'guia-10-metricas', content: 'trampa' },
       },
     },
-    publicReply: 'Te la he mandado por mensaje directo 📩',
+    publicReply: '¡Gracias! Te he enviado la guía por mensaje privado 😊',
   },
 ];

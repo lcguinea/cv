@@ -30,6 +30,8 @@ REPLIES = "off"
 ALLOWLIST = ""
 # Accounts served: the Instagram professional account id (webhook entry.id) and, optionally, a Page id.
 IG_USER_ID = ""
+# Username of the served Instagram account: comments from it (the automation's public replies too) are ignored.
+IG_USERNAME = "soyluisguinea"
 PAGE_ID = ""
 # Abuse protection: replies per person per day across all rules (each rule also has its own cooldown).
 MAX_PER_SENDER_DAY = "3"

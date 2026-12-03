@@ -122,6 +122,12 @@ const SECRET = 'app-secret-for-the-tests-0123456789';
 const ME = '17841400000000001';
 const FAN = '1234567890123456';
 const RULE = Object.assign({}, RULES[0], { enabled: true });
+const URL_COMMENT = 'https://luisguinea.com/la-trampa-del-streaming/?utm_source=instagram&utm_medium=comment_dm&utm_campaign=guia-10-metricas&utm_content=trampa';
+const URL_DM = 'https://luisguinea.com/la-trampa-del-streaming/?utm_source=instagram&utm_medium=direct_dm&utm_campaign=guia-10-metricas&utm_content=trampa';
+// Mission 015 approved copy, byte for byte.
+const APPROVED = (url) => '¡Hola! Gracias por tu interés 😊\n\nPreparé una guía gratuita sobre las 10 métricas que considero fundamentales ' +
+  'para construir una carrera musical independiente con mayor conciencia y criterio.\n\nPuedes descargarla aquí:\n\n' + url +
+  '\n\nEspero que te resulte útil.\n\nLuis';
 const OTHER = '2234567890123456';
 const THIRD = '3234567890123456';
 const HEALTH = 'health-token-0123456789abcdef-0123456789'; // long enough to be a valid ADMIN_TOKEN too
@@ -159,6 +165,52 @@ const jobs = (rt, where = '1=1') => rt.rows(ME, `SELECT * FROM jobs WHERE ${wher
 
 // ---------------------------------------------------------------- scenarios
 const scenarios = {
+  async mission015_examples_trigger_and_unrelated_text_does_not() {
+    for (const t of ['TRAMPA', 'trampa', 'Trampa', 'Quiero la guía TRAMPA', '¡TRAMPA!'])
+      assert.ok(findRule({ kind: 'dm', channel: 'instagram', account: ME, text: t }, [RULE]), 'should trigger: ' + t);
+    for (const t of ['Qué buen reel', 'trampas', 'entrampado', 'la tram pa'])
+      assert.ok(!findRule({ kind: 'comment', channel: 'instagram', account: ME, text: t }, [RULE]), 'should not trigger: ' + t);
+    assert.strictEqual(RULES[0].enabled, true, 'the shipped rule is active; REPLIES is the gate');
+  },
+
+  async own_username_comments_are_ignored_even_with_another_id() {
+    const { rt, env } = setup({ IG_USERNAME: '@SoyLuisGuinea' });
+    const own = comments([{ field: 'comments', value: { id: '18000000000000901', text: 'TRAMPA', from: { id: '9876543210987654', username: 'soyluisguinea' }, media: { id: '18100000000000009' } } }]);
+    assert.strictEqual((await run(post(own), env)).status, 200);
+    await rt.drain();
+    assert.strictEqual(sends().length, 0, 'our own comment never triggers');
+    assert.strictEqual(extractItems(own, { IG_USERNAME: '' }).length, 1, 'without IG_USERNAME only ids are compared');
+  },
+
+  async rejected_private_reply_gets_no_public_reply_and_is_counted_failed() {
+    const { rt, env } = setup();
+    graph(async (call) => call.url.endsWith('/me/messages') ? jsonRes(400, { error: { code: 10, error_subcode: 2534022, message: 'outside window' } }) : null);
+    await run(post(comment('TRAMPA', FAN, '18000000000000902')), env);
+    await rt.drain();
+    assert.strictEqual(dms().length, 1, 'tried once, permanent error not retried');
+    assert.strictEqual(publics().length, 0, 'no public "te he enviado" when Meta refused the private reply');
+    const stats = rt.rows(ME, "SELECT trigger, outcome, n FROM stats WHERE outcome = 'failed'");
+    assert.deepStrictEqual(stats.map((r) => [r.trigger, r.outcome, r.n]), [['comment', 'failed', 1]]);
+  },
+
+  async replayed_delivery_is_suppressed_and_counted() {
+    const { rt, env } = setup();
+    const raw = JSON.stringify(dm('trampa'));
+    await run(post(raw), env); await rt.drain();
+    await run(post(raw), env); await rt.drain();
+    assert.strictEqual(dms().length, 1);
+    assert.strictEqual(rt.rows(ME, "SELECT n FROM stats WHERE outcome = 'duplicate'")[0].n, 1);
+  },
+
+  async kill_switch_stops_queued_replies() {
+    const { rt, env } = setup();
+    await run(post(dm('TRAMPA')), env);
+    env.REPLIES = 'off';
+    await rt.drain({ maxRounds: 3 });
+    assert.strictEqual(sends().length, 0, 'REPLIES=off stops what is already queued');
+    await run(post(dm('TRAMPA', OTHER)), env);
+    assert.strictEqual(jobs(rt).length, 1, 'and nothing new is queued');
+  },
   async handshake_echoes_challenge_only_with_the_token() {
     const { env } = setup();
     const ok = await run(new Request('https://x/meta/webhook?hub.mode=subscribe&hub.verify_token=verify-token-123456&hub.challenge=12345'), env);
@@ -181,17 +233,19 @@ const scenarios = {
     assert.strictEqual((await run(post(escaped), env)).status, 200);
   },
 
-  async everything_is_off_by_default() {
-    assert.ok(RULES.length && RULES.every((r) => r.enabled === false), 'shipped rules are disabled');
-    assert.strictEqual(findRule({ kind: 'dm', channel: 'instagram', account: ME, text: 'trampa' }), null);
-    const { rt, env } = setup({ REPLIES: 'off' });
+  async replies_off_and_allowlist_hold_everyone_else() {
+    assert.ok(findRule({ kind: 'dm', channel: 'instagram', account: ME, text: 'trampa' }), 'shipped rule matches');
+    const { rt, env } = setup({ REPLIES: 'off', RULES: undefined });
     await run(post(dm('trampa')), env);
     await rt.drain();
     assert.strictEqual(rt.calls, 0); assert.strictEqual(graphCalls.length, 0);
     assert.strictEqual(events('webhook')[0].held, 1);
-    const shipped = setup({ RULES: undefined });
-    await run(post(dm('trampa')), shipped.env);
-    assert.strictEqual(shipped.rt.calls, 0, 'with the shipped rules nothing matches');
+    const al = setup({ REPLIES: 'allowlist', ALLOWLIST: OTHER, RULES: undefined });
+    await run(post(dm('trampa')), al.env);
+    await run(post(dm('trampa', OTHER)), al.env);
+    await al.rt.drain();
+    assert.strictEqual(dms().length, 1, 'allowlist: only the listed tester is answered');
+    assert.deepStrictEqual(dms()[0].body.recipient, { id: OTHER });
   },
 
   async dm_keyword_gets_one_reply_with_dm_medium() {
@@ -205,8 +259,7 @@ const scenarios = {
     assert.strictEqual(c.headers.authorization, 'Bearer IGAAbootstrap-token-value-xyz-0001');
     assert.deepStrictEqual(c.body.recipient, { id: FAN });
     assert.strictEqual(c.body.messaging_type, 'RESPONSE');
-    assert.strictEqual(c.body.message.text, 'Aquí tienes la guía gratuita de La Trampa del Streaming:\n\n' +
-      'https://luisguinea.com/la-trampa-del-streaming/?utm_source=instagram&utm_medium=dm&utm_campaign=trampa-wrapped-2026');
+    assert.strictEqual(c.body.message.text, APPROVED(URL_DM));
     assert.strictEqual(publics().length, 0, 'no public reply for DMs');
   },
 
@@ -217,9 +270,9 @@ const scenarios = {
     assert.strictEqual(dms().length, 1); assert.strictEqual(publics().length, 1);
     assert.deepStrictEqual(dms()[0].body.recipient, { comment_id: '18000000000000123' });
     assert.ok(!('messaging_type' in dms()[0].body));
-    assert.match(dms()[0].body.message.text, /utm_medium=comment&/);
+    assert.strictEqual(dms()[0].body.message.text, APPROVED(URL_COMMENT));
     assert.strictEqual(publics()[0].url, 'https://graph.instagram.com/v27.0/18000000000000123/replies');
-    assert.deepStrictEqual(publics()[0].body, { message: 'Te la he mandado por mensaje directo 📩' });
+    assert.deepStrictEqual(publics()[0].body, { message: '¡Gracias! Te he enviado la guía por mensaje privado 😊' });
     assert.ok(graphCalls.indexOf(dms()[0]) < graphCalls.indexOf(publics()[0]), 'public reply only after the private one');
   },
 
@@ -756,13 +809,17 @@ const scenarios = {
   },
 
   async message_building_keeps_the_link_and_whole_characters() {
-    assert.match(buildMessage(RULE, 'comment').text, /utm_medium=comment/);
-    assert.match(buildMessage(RULE, 'dm').text, /utm_medium=dm/);
-    assert.match(buildMessage(RULE, 'payload').text, /utm_medium=dm/);
-    const long = Object.assign({}, RULE, { reply: Object.assign({}, RULE.reply, { text: '🔥'.repeat(400) }) });
-    const m = buildMessage(long, 'dm');
+    assert.strictEqual(buildMessage(RULE, 'comment').text, APPROVED(URL_COMMENT));
+    assert.strictEqual(buildMessage(RULE, 'dm').text, APPROVED(URL_DM));
+    assert.strictEqual(buildMessage(RULE, 'payload').text, APPROVED(URL_DM));
+    assert.ok(new TextEncoder().encode(APPROVED(URL_COMMENT)).length <= 1000, 'approved copy fits the Send API limit');
+    const legacy = { id: 'l', enabled: true, reply: { text: '🔥'.repeat(400), link: { url: 'https://luisguinea.com/x/', utm: { source: 'instagram', campaign: 'c' } } } };
+    const m = buildMessage(legacy, 'dm');
     assert.ok(new TextEncoder().encode(m.text).length <= 1000);
-    assert.ok(m.text.endsWith('utm_campaign=trampa-wrapped-2026'), 'the link is never cut');
+    assert.ok(m.text.endsWith('utm_medium=dm&utm_campaign=c'), 'the link is never cut; default medium dm');
+    assert.ok(buildMessage(legacy, 'comment').text.endsWith('utm_medium=comment&utm_campaign=c'));
+    const tooLong = { id: 't', enabled: true, reply: { text: 'x'.repeat(990) + '{link}', link: legacy.reply.link } };
+    assert.throws(() => buildMessage(tooLong, 'dm'), 'an approved text is never cut: an oversized one is invalid');
     assert.ok(!/[\ud800-\udbff](?![\udc00-\udfff])/.test(m.text), 'no half emoji');
   },
 

@@ -9,6 +9,7 @@ const COMMENT_ID_RE = /^[0-9_]{5,80}$/;
 const MAX_TEXT_BYTES = 1000; // Send API: message text must be 1000 bytes or less (UTF-8)
 
 const enc = new TextEncoder();
+const isObj = (v) => v !== null && typeof v === 'object';
 
 export function hex(buf) {
   return Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, '0')).join('');
@@ -87,16 +88,22 @@ export function ruleById(env, id) {
   return rulesFor(env).find((r) => r && r.id === id) || null;
 }
 
-/** utm_medium follows the trigger: "comment" for comment-triggered replies, "dm" for direct messages and buttons. */
-export function mediumFor(triggerKind) {
-  return triggerKind === 'comment' ? 'comment' : 'dm';
+/**
+ * utm_medium follows the trigger. The rule may set it (a string, or {comment, dm}); otherwise "comment" for
+ * comment-triggered replies and "dm" for direct messages and buttons.
+ */
+export function mediumFor(triggerKind, configured) {
+  const kind = triggerKind === 'comment' ? 'comment' : 'dm';
+  if (typeof configured === 'string' && configured) return configured;
+  if (isObj(configured) && typeof configured[kind] === 'string' && configured[kind]) return configured[kind];
+  return kind;
 }
 
 export function linkWithUtm(link, triggerKind) {
   if (!link || !link.url) return null;
   const u = new URL(link.url);
   if (u.protocol !== 'https:') throw new Error('links must be https');
-  const utm = Object.assign({}, link.utm || {}, { medium: mediumFor(triggerKind) });
+  const utm = Object.assign({}, link.utm || {}, { medium: mediumFor(triggerKind, link.utm && link.utm.medium) });
   for (const k of ['source', 'medium', 'campaign', 'content', 'term']) {
     if (utm[k]) u.searchParams.set('utm_' + k, String(utm[k]));
   }
@@ -119,11 +126,22 @@ export function fitBytes(s, maxBytes) {
 /** Send API "message" for a rule. The link is never cut: only the text before it is shortened if needed. */
 export function buildMessage(rule, triggerKind) {
   const link = linkWithUtm(rule.reply.link, triggerKind);
+  const template = String(rule.reply.text || '');
+  if (template.includes('{link}')) {
+    // Approved copy with the link inside: sent exactly as written, never shortened.
+    if (!link) throw new Error('{link} without a link');
+    const full = template.split('{link}').join(link);
+    if (bytes(full) > MAX_TEXT_BYTES) throw new Error('message longer than the limit');
+    return withQuickReplies(rule, { text: full });
+  }
   const sep = link ? '\n\n' : '';
   const room = MAX_TEXT_BYTES - (link ? bytes(link) + bytes(sep) : 0);
   if (room < 0) throw new Error('link longer than the message limit');
   const text = fitBytes(String(rule.reply.text || ''), room) + sep + (link || '');
-  const message = { text };
+  return withQuickReplies(rule, { text });
+}
+
+function withQuickReplies(rule, message) {
   if (rule.reply.quickReplies && rule.reply.quickReplies.length) {
     message.quick_replies = rule.reply.quickReplies.slice(0, 13).map((q) => ({
       content_type: 'text', title: Array.from(String(q.title)).slice(0, 20).join(''), payload: String(q.payload).slice(0, 1000) }));
@@ -131,7 +149,6 @@ export function buildMessage(rule, triggerKind) {
   return message;
 }
 
-const isObj = (v) => v !== null && typeof v === 'object';
 
 /**
  * One webhook body → items to consider. Pure. Each item: {account, trigger, target, senderId, dedupeKey}.
@@ -147,6 +164,7 @@ export function extractItems(body, env) {
     const account = String(entry.id || '');
     if (!ID_RE.test(account)) continue;
     const own = new Set([account, env.IG_USER_ID, env.PAGE_ID].filter(Boolean).map(String));
+    const ownUsername = String(env.IG_USERNAME || '').trim().replace(/^@/, '').toLowerCase();
     for (const m of Array.isArray(entry.messaging) ? entry.messaging : []) {
       if (!isObj(m) || !isObj(m.sender)) continue;
       const from = String(m.sender.id || '');
@@ -170,6 +188,8 @@ export function extractItems(body, env) {
       let commentId, text, fromId, mediaId;
       if (channel === 'instagram' && c.field === 'comments') {
         commentId = v.id; text = v.text; fromId = isObj(v.from) ? v.from.id : null; mediaId = isObj(v.media) ? v.media.id : null;
+        // Our own comments (including the automation's public replies) carry our username: never answered.
+        if (ownUsername && isObj(v.from) && String(v.from.username || '').toLowerCase() === ownUsername) continue;
       } else if (channel === 'messenger' && c.field === 'feed' && v.item === 'comment' && v.verb === 'add') {
         commentId = v.comment_id; text = v.message; fromId = isObj(v.from) ? v.from.id : null; mediaId = v.post_id;
       } else continue;
