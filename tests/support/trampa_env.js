@@ -41,7 +41,7 @@ function makeEnv(opts = {}) {
       if (env.mailError) return resp(500, { code: 'internal_error', message: env.mailError });
       const m = JSON.parse(o.payload);
       if (!m.sender || !/@example\.test$/.test(m.sender.email) || !m.subject || !m.htmlContent) return resp(400, { code: 'invalid_parameter' });
-      env.mails.push({ to: m.to[0].email, from: m.sender.email, fromName: m.sender.name, replyTo: m.replyTo ? m.replyTo.email : '',
+      env.mails.push({ to: m.to[0].email, trackingConsent: m.to[0].contactPixelTrackingConsent, removePixel: m.to[0].removeTrackingPixel, from: m.sender.email, fromName: m.sender.name, replyTo: m.replyTo ? m.replyTo.email : '',
         subject: m.subject, htmlBody: m.htmlContent, body: m.textContent, tags: m.tags, transport: 'brevo' });
       return resp(201, { messageId: '<fake.' + env.mails.length + '@smtp-relay.mailin.fr>' });
     },
@@ -113,9 +113,18 @@ function makeEnv(opts = {}) {
       newTrigger: (h) => ({ timeBased: () => ({ everyDays: () => ({ atHour: () => ({ create: () => env.triggers.push(h) }) }) }) }),
     },
   };
+  const services = Object.fromEntries(Object.keys(ctx).map((k) => [k, true]));
   vm.createContext(ctx);
   vm.runInContext(fs.readFileSync(SOURCE_PATH, 'utf8'), ctx, { filename: 'Code.gs' });
   env.ctx = ctx;
+  /** Another Apps Script execution: fresh globals, same Script Properties, cache, lock, spreadsheet and mail provider. */
+  env.newExecution = () => {
+    const other = Object.assign({}, ctx);
+    for (const k of Object.keys(other)) if (!(k in services)) delete other[k];
+    vm.createContext(other);
+    vm.runInContext(fs.readFileSync(SOURCE_PATH, 'utf8'), other, { filename: 'Code.gs' });
+    return { ctx: other, post: (body) => JSON.parse(other.doPost({ postData: { contents: JSON.stringify(body) } }).content) };
+  };
   env.post = (body) => JSON.parse(ctx.doPost({ postData: { contents: typeof body === 'string' ? body : JSON.stringify(body) } }).content);
   /** Rows of a sheet as objects keyed by the header row. */
   env.table = (name) => {

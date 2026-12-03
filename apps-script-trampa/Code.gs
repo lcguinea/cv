@@ -248,10 +248,15 @@ function signedToken_(cfg, purpose, id) { return id + '.' + hmacHex_(cfg, purpos
 
 function checkSigned_(cfg, purpose, tok) { return safeEqual_(hmacHex_(cfg, purpose + ':' + tok.id), tok.secret); }
 
+/** Profundidad del cerrojo de esta ejecución: el contador de envíos solo se toca con el cerrojo del script tomado. */
+var LOCK_DEPTH_ = 0;
+
 function withLock_(fn) {
+  if (LOCK_DEPTH_ > 0) return fn(); // ya dentro del cerrojo de esta misma ejecución
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(10000)) return { ok: false, error: 'busy' };
-  try { return fn(); } finally { lock.releaseLock(); }
+  LOCK_DEPTH_++;
+  try { return fn(); } finally { LOCK_DEPTH_--; lock.releaseLock(); }
 }
 
 // ---------- almacenamiento (Google Sheets privada del propietario) ----------
@@ -345,15 +350,37 @@ function sendMail_(cfg, sub, kind, msg) {
   return result;
 }
 
-/** Tope global de envíos al día (por debajo del límite del proveedor). Cuenta antes de enviar: un fallo también gasta cupo. */
+/**
+ * Tope de envíos en cualquier ventana de 24 horas (MAX_MAILS_PER_DAY, por defecto 280, por debajo de los 300 diarios de
+ * Brevo Free, cuyo huso de reinicio no está documentado). Cubetas por hora de las últimas 25 horas: cualquier intervalo
+ * de 24 h cabe en ellas, así que nunca se superan 280 envíos en 24 h, sea cual sea la hora a la que reinicie Brevo.
+ * Atómico: solo cuenta con el cerrojo del script tomado (las peticiones concurrentes se serializan; sin cerrojo no se
+ * envía nada). Cuenta ANTES de enviar y no hay reintentos automáticos: un fallo o un tiempo de espera también gasta
+ * cupo, de modo que la cuenta nunca queda por debajo de lo enviado. Devuelve false si hay que pausar.
+ */
 function takeDailySend_(cfg) {
+  if (LOCK_DEPTH_ < 1) return false;
   var props = PropertiesService.getScriptProperties();
-  var today = day_(cfg, Date.now());
-  var parts = String(props.getProperty('MAIL_DAY_COUNT') || '').split(':');
-  var n = parts[0] === today ? Number(parts[1] || 0) : 0;
-  if (n >= cfg.maxMailsDayTotal) return false;
-  props.setProperty('MAIL_DAY_COUNT', today + ':' + (n + 1));
+  var hour = Math.floor(Date.now() / 3600000);
+  var log = {};
+  try { log = JSON.parse(props.getProperty('MAIL_SEND_LOG') || '{}') || {}; } catch (e) { log = {}; }
+  var kept = {}, total = 0;
+  Object.keys(log).forEach(function (h) {
+    var n = Number(log[h]) || 0;
+    if (Number(h) > hour - 25 && Number(h) <= hour && n > 0) { kept[h] = n; total += n; }
+  });
+  if (total >= cfg.maxMailsDayTotal) return false;
+  kept[hour] = (kept[hour] || 0) + 1;
+  props.setProperty('MAIL_SEND_LOG', JSON.stringify(kept));
   return true;
+}
+
+/** Envíos contados en las últimas 24-25 horas (para el informe del propietario). */
+function mailsInWindow_() {
+  var hour = Math.floor(Date.now() / 3600000), total = 0, log = {};
+  try { log = JSON.parse(PropertiesService.getScriptProperties().getProperty('MAIL_SEND_LOG') || '{}') || {}; } catch (e) { log = {}; }
+  Object.keys(log).forEach(function (h) { if (Number(h) > hour - 25 && Number(h) <= hour) total += Number(log[h]) || 0; });
+  return total;
 }
 
 /**
@@ -361,7 +388,11 @@ function takeDailySend_(cfg) {
  * Lanza si Brevo no lo acepta (clave, IP bloqueada, cuenta sin aprobar, límite): el correo cuenta como fallido.
  */
 function brevoSend_(cfg, sub, msg) {
-  var mail = { sender: { email: cfg.senderAddress, name: cfg.senderName }, to: [{ email: sub.email }],
+  // Seguimiento al mínimo que permite el plan: contactPixelTrackingConsent=false anonimiza aperturas y clics (solo
+  // agregados) si la cuenta tiene activado el consentimiento de seguimiento por contacto; removeTrackingPixel=true quita
+  // el píxel en los planes que lo admiten (Brevo lo ignora en el gratuito). Nunca enviamos true.
+  var mail = { sender: { email: cfg.senderAddress, name: cfg.senderName },
+    to: [{ email: sub.email, contactPixelTrackingConsent: false, removeTrackingPixel: true }],
     subject: msg.subject, htmlContent: msg.html, textContent: msg.body, tags: ['trampa'] };
   if (cfg.replyTo) mail.replyTo = { email: cfg.replyTo };
   var r = UrlFetchApp.fetch(BREVO_SEND_URL, { method: 'post', contentType: 'application/json', muteHttpExceptions: true,
@@ -819,8 +850,7 @@ function verificarConfiguracion() {
     out.sender = cfg.transport === 'brevo' ? cfg.senderAddress : 'cuenta de Google del script';
     out.mailApi = cfg.transport === 'brevo' ? BREVO_SEND_URL : 'MailApp';
     out.mailKey = cfg.transport === 'brevo' ? (cfg.brevoKey ? 'present' : 'missing') : 'n/a';
-    var sentToday = String(PropertiesService.getScriptProperties().getProperty('MAIL_DAY_COUNT') || '').split(':');
-    out.mailsToday = sentToday[0] === day_(cfg, Date.now()) ? Number(sentToday[1] || 0) : 0;
+    out.mailsLast24h = mailsInWindow_();
     out.replyTo = cfg.replyTo ? 'set' : 'not set';
     out.maxMailsPerDay = cfg.maxMailsDayTotal;
     out.trigger = ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'mantenimiento'; });
@@ -844,8 +874,12 @@ function enviarPruebaA(email) {
   if (cfg.mailMode === 'off') return 'refused: MAIL_MODE=off';
   var msg = { subject: 'Prueba de envío · La Trampa del Streaming', body: 'Correo de prueba del piloto. No hace falta responder.',
     html: htmlMail_(['Correo de prueba del piloto. No hace falta responder.'], null, ['Luis Guinea']) };
-  try { if (!takeDailySend_(cfg)) return 'refused: daily cap reached'; if (cfg.transport === 'brevo') brevoSend_(cfg, { email: to }, msg); else MailApp.sendEmail({ to: to, subject: msg.subject, body: msg.body, htmlBody: msg.html, name: cfg.senderName }); return 'sent'; }
-  catch (e) { return 'error: ' + e.message; }
+  var out = withLock_(function () {
+    if (!takeDailySend_(cfg)) return 'refused: daily cap reached';
+    try { if (cfg.transport === 'brevo') brevoSend_(cfg, { email: to }, msg); else MailApp.sendEmail({ to: to, subject: msg.subject, body: msg.body, htmlBody: msg.html, name: cfg.senderName }); return 'sent'; }
+    catch (e) { return 'error: ' + e.message; }
+  });
+  return typeof out === 'string' ? out : 'refused: busy, try again';
 }
 
 /** Minimización: borra los datos de solicitudes nunca confirmadas tras PENDING_RETENTION_DAYS y actualiza el informe. */

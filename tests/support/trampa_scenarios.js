@@ -239,8 +239,8 @@ const scenarios = {
     const cap = makeEnv({ props: { MAX_MAILS_PER_DAY: '1' } });
     assert.deepStrictEqual(cap.post(req('m1@example.test')), { ok: true, status: 'check_email' });
     assert.deepStrictEqual(cap.post(req('m2@example.test')), { ok: false, error: 'daily_limit' });
-    cap.advance(24 * 3600000);
-    assert.deepStrictEqual(cap.post(req('m3@example.test')), { ok: true, status: 'check_email' }, 'the cap resets the next day');
+    cap.advance(25 * 3600000);
+    assert.deepStrictEqual(cap.post(req('m3@example.test')), { ok: true, status: 'check_email' }, 'the window moves on');
     // MailApp fallback keeps its own quota check.
     const quota = makeEnv({ props: { MAIL_TRANSPORT: 'mailapp' } }); quota.mailQuota = 0;
     assert.deepStrictEqual(quota.post(req('m@example.test')), { ok: false, error: 'mail_failed' });
@@ -320,8 +320,46 @@ const scenarios = {
     assert.deepStrictEqual(env.post(req('p2@example.test')), { ok: false, error: 'daily_limit' });
     assert.strictEqual(env.mails.length, 2, 'nothing sent beyond the cap');
     assert.strictEqual(env.ctx.enviarPruebaA('p1@example.test'), 'refused: daily cap reached');
-    env.advance(24 * 3600000);
-    assert.deepStrictEqual(env.post(req('p2@example.test')), { ok: true, status: 'check_email' }, 'resumes the next day');
+    env.advance(23 * 3600000);
+    assert.deepStrictEqual(env.post(req('p2@example.test')), { ok: false, error: 'daily_limit' }, 'rolling 24 h, not a calendar day');
+    env.advance(2 * 3600000 + 1000);
+    assert.deepStrictEqual(env.post(req('p2@example.test')), { ok: true, status: 'check_email' }, 'resumes once the window has moved on');
+  },
+
+  daily_cap_is_atomic_across_concurrent_executions_and_retries() {
+    const env = makeEnv({ props: { MAX_MAILS_PER_DAY: '280', MAX_REQUESTS_PER_HOUR: '100000' } }); // isolate the daily cap from the hourly request limit
+    const other = env.newExecution();
+    // Concurrency: while one execution holds the script lock, another one gets «busy» and counts nothing.
+    let inner;
+    env.ctx.withLock_(() => { inner = other.post(req('c0@example.test')); });
+    assert.deepStrictEqual(inner, { ok: false, error: 'busy' });
+    assert.strictEqual(env.mails.length, 0);
+    // Outside the lock the counter refuses to count, so nothing can be sent unlocked.
+    assert.strictEqual(env.ctx.takeDailySend_(env.ctx.loadConfig_()), false);
+    // 300 requests alternating between two executions, with client retries (same requestId) mixed in: exactly 280 sent.
+    let paused = 0;
+    for (let i = 0; i < 300; i++) {
+      const exec = i % 2 ? other : env;
+      const body = req('c' + i + '@example.test');
+      const r = exec.post(body);
+      exec.post(body); // retry of the same submission
+      if (r.error === 'daily_limit') paused++;
+    }
+    assert.strictEqual(env.mails.length, 280, 'never more than the cap');
+    assert.strictEqual(paused, 20);
+    assert.strictEqual(JSON.parse(env.ctx.verificarConfiguracion()).mailsLast24h, 280);
+    // Provider failures and timeouts still use up quota (counted before sending): the count never trails real sends.
+    const f = makeEnv({ props: { MAX_MAILS_PER_DAY: '1' } }); f.mailError = 'timeout';
+    assert.deepStrictEqual(f.post(req('t@example.test')), { ok: false, error: 'mail_failed' });
+    f.mailError = null;
+    assert.deepStrictEqual(f.post(req('u@example.test')), { ok: false, error: 'daily_limit' });
+  },
+
+  tracking_is_minimised_on_every_message() {
+    const env = makeEnv();
+    env.post({ op: 'confirm', token: flowToConfirm(env, 'zoe@example.test', { earlyReader: true, consentVersion: V }) });
+    assert.strictEqual(env.mails.length, 3);
+    assert.ok(env.mails.every((m) => m.trackingConsent === false && m.removePixel === true));
   },
 
   configuration_report_reveals_no_secrets() {
