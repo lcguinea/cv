@@ -888,8 +888,10 @@ function configurar() {
   var cfg = loadConfig_();
   ['subs', 'consent', 'events', 'mail', 'report'].forEach(function (k) { sheet_(cfg, k); });
   ensureSubHeader_(cfg);
-  var exists = ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'mantenimiento'; });
-  if (!exists) ScriptApp.newTrigger('mantenimiento').timeBased().everyDays(1).atHour(4).create();
+  var handlers = ScriptApp.getProjectTriggers().map(function (t) { return t.getHandlerFunction(); });
+  if (handlers.indexOf('mantenimiento') === -1) ScriptApp.newTrigger('mantenimiento').timeBased().everyDays(1).atHour(4).create();
+  // Bajas hechas en Gmail o Brevo: Brevo ya no entrega desde el primer momento; nuestra hoja lo refleja en menos de una hora.
+  if (handlers.indexOf('sincronizarBajasBrevo') === -1) ScriptApp.newTrigger('sincronizarBajasBrevo').timeBased().everyHours(1).create();
   return 'ok';
 }
 
@@ -919,6 +921,7 @@ function verificarConfiguracion() {
     out.replyTo = cfg.replyTo ? 'set' : 'not set';
     out.maxMailsPerDay = cfg.maxMailsDayTotal;
     out.trigger = ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'mantenimiento'; });
+    out.unsubscribeSync = ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'sincronizarBajasBrevo'; });
     try { book_(cfg); out.sheet = 'ok'; } catch (e) { out.sheet = 'unreachable'; out.ok = false; }
     if (cfg.registration === 'pilot' && out.allowlistAddresses === 0) out.problems.push('pilot without test addresses: every request is refused');
     if (cfg.registration === 'open' && cfg.mailMode !== 'live') out.problems.push('open registration with mail not live');

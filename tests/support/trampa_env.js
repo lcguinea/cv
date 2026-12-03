@@ -121,7 +121,8 @@ function makeEnv(opts = {}) {
     ContentService: { MimeType: { JSON: 'json' }, createTextOutput: (s) => ({ content: s, setMimeType() { return this; } }) },
     ScriptApp: {
       getProjectTriggers: () => env.triggers.map((t) => ({ getHandlerFunction: () => t })),
-      newTrigger: (h) => ({ timeBased: () => ({ everyDays: () => ({ atHour: () => ({ create: () => env.triggers.push(h) }) }) }) }),
+      newTrigger: (h) => ({ timeBased: () => ({ everyDays: () => ({ atHour: () => ({ create: () => env.triggers.push(h) }) }),
+        everyHours: () => ({ create: () => env.triggers.push(h) }) }) }),
     },
   };
   const services = Object.fromEntries(Object.keys(ctx).map((k) => [k, true]));

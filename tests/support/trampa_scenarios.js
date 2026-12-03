@@ -435,9 +435,9 @@ const scenarios = {
     flowToConfirm(env, 'quim@example.test');
     env.post({ op: 'confirm', token: flowToConfirm(env, 'rosa@example.test') });
     env.ctx.configurar();
-    assert.deepStrictEqual(env.triggers, ['mantenimiento']);
+    assert.deepStrictEqual(env.triggers, ['mantenimiento', 'sincronizarBajasBrevo']);
     env.ctx.configurar();
-    assert.strictEqual(env.triggers.length, 1, 'no duplicate trigger');
+    assert.strictEqual(env.triggers.length, 2, 'no duplicate trigger');
     env.advance(31 * 86400000);
     assert.strictEqual(env.ctx.mantenimiento(), 1);
     const subs = env.table('Suscriptores');
@@ -649,6 +649,10 @@ const scenarios = {
     const actions = env.table('Consentimientos').map((c) => c.action + ':' + c.via);
     assert.ok(actions.includes('consent_withdrawn:brevo_unsubscribedViaEmail'));
     assert.strictEqual(actions.filter((x) => x.startsWith('delivery_blocked')).length, 2);
+    // configurar() schedules the hourly sync next to the daily maintenance, once.
+    env.ctx.configurar(); env.ctx.configurar();
+    assert.deepStrictEqual(env.triggers.slice().sort(), ['mantenimiento', 'sincronizarBajasBrevo']);
+    assert.strictEqual(JSON.parse(env.ctx.verificarConfiguracion()).unsubscribeSync, true);
     // Idempotent: a second run changes nothing.
     assert.deepStrictEqual(JSON.parse(env.ctx.sincronizarBajasBrevo()), { ok: true, blockedAtBrevo: 3, updated: 0, withdrawn: 0 });
     // Never resubscribed: no mail of any kind, the page cannot re-activate, and nothing is ever written to Brevo.
