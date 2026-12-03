@@ -240,6 +240,11 @@ const scenarios = {
     await rt.drain();
     assert.strictEqual(rt.calls, 0); assert.strictEqual(graphCalls.length, 0);
     assert.strictEqual(events('webhook')[0].held, 1);
+    assert.strictEqual(events('webhook')[0].dm, 1, 'the log says which kind of trigger arrived');
+    logs = [];
+    await run(post({ object: 'instagram', entry: [{ id: ME, time: 1, standby: [msg('TRAMPA')] }] }), env);
+    assert.strictEqual(events('webhook')[0].standby, 1, 'standby (thread owned by another app) is counted, never answered');
+    assert.strictEqual(events('webhook')[0].items, 0);
     const al = setup({ REPLIES: 'allowlist', ALLOWLIST: OTHER, RULES: undefined });
     await run(post(dm('trampa')), al.env);
     await run(post(dm('trampa', OTHER)), al.env);

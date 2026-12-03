@@ -72,10 +72,13 @@ async function webhook(request, env) {
 
   const served = new Set(accountsFor(env));
   const rules = rulesFor(env);
-  const sum = { items: 0, matched: 0, held: 0, unknown_account: 0, invalid_rule: 0, enqueued: 0, duplicate: 0, cooldown: 0, sender_cap: 0 };
+  const sum = { items: 0, dm: 0, comment: 0, standby: 0, matched: 0, held: 0, unknown_account: 0, invalid_rule: 0, enqueued: 0, duplicate: 0, cooldown: 0, sender_cap: 0 };
   const byAccount = new Map();
+  // Events another app owns (Conversation Routing) arrive as entry[].standby: counted, never answered.
+  if (body && Array.isArray(body.entry)) for (const e of body.entry) if (e && Array.isArray(e.standby)) sum.standby += e.standby.length;
   for (const item of extractItems(body, env)) {
     sum.items++;
+    if (item.trigger.kind === 'comment') sum.comment++; else sum.dm++;
     if (!served.has(item.account)) { sum.unknown_account++; continue; }
     const rule = findRule(item.trigger, rules);
     if (!rule) continue;
@@ -96,7 +99,7 @@ async function webhook(request, env) {
     log('webhook', Object.assign(sum, { status: 'enqueue_failed' }), 'error');
     return reply(500, 'retry'); // Meta retries; the Durable Object recognises what was already recorded
   }
-  if (sum.items) log('webhook', sum);
+  if (sum.items || sum.standby) log('webhook', sum);
   return reply(200, 'ok');
 }
 

@@ -305,7 +305,7 @@ export function alertLine(a) {
 }
 
 /** Privacy-safe structured log line: only whitelisted scalar fields, never ids or message text. */
-const LOG_FIELDS = new Set(['alerts', 'notify', 'account_slot', 'items', 'matched', 'held', 'unknown_account', 'enqueued', 'duplicate',
+const LOG_FIELDS = new Set(['alerts', 'notify', 'account_slot', 'items', 'dm', 'comment', 'standby', 'matched', 'held', 'unknown_account', 'enqueued', 'duplicate',
   'cooldown', 'sender_cap', 'invalid_rule', 'processed', 'sent', 'retry', 'failed', 'unknown', 'deferred', 'paused',
   'recovered', 'purged', 'pending', 'rule', 'code', 'days_left', 'status', 'attempt', 'skipped', 'reason']);
 export function log(evt, fields = {}, level = 'info') {
