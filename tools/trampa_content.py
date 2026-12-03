@@ -39,7 +39,10 @@ ASSETS = (
 # (16_Final_Editorial_Production/13_Aprobacion/DERECHOS_DE_IMAGEN_PENDIENTES.md: R1 Valerie session, R2 own photos).
 # Approval of the design is not approval of the rights. Each entry is removed only when its written permission or
 # confirmed authorship is on file; tests/test_trampa.py refuses a published build while this tuple is not empty.
-RIGHTS_PENDING = (
-    "R1: Valerie session photographer + written permission (V9312, V9329, V9347, V9351 cover, V9454)",
-    "R2: authorship of own photographs P03, P06, P07, P10, P11, P14, P15, P16",
+RIGHTS_PENDING = ()
+# How each former item was cleared. An item leaves RIGHTS_PENDING only with an entry here naming the decision.
+RIGHTS_CLEARANCE = (
+    ("R1", "D67", "2026-12-03", "author confirms he holds publication rights for V9312, V9329, V9347, V9351 (cover), V9454; "
+     "no contractual attribution requirement known to the author; photographer not named (no credit invented)"),
+    ("R2", "D67", "2026-12-03", "author confirms publication rights for P03, P06, P07, P10, P11, P14, P15, P16"),
 )

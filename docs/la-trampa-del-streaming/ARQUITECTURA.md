@@ -104,7 +104,12 @@ format and publisher decision exist.
 - **What this protects and what it does not.** It keeps the files out of the public repository, out of search engines
   and away from anyone who has not confirmed an address; it lets the author revoke all links at once (Drive sharing →
   Restricted) or one person's access (erasure). It does **not** stop a reader from forwarding the PDF or the Drive
-  link they received; a Drive link stays valid until the file's sharing is changed or the file is replaced.
+  link they received; a Drive link stays valid until the file's sharing is changed or the file is replaced. The files
+  are therefore **unlisted, not private** once shared by link.
+- **Mission 010.** Mail through ZeptoMail (Zoho) from `luisguinea@moctezumamusic.com`, tracking off, send-only key in
+  Script Properties; manifest scopes `spreadsheets`, `script.scriptapp`, `script.external_request` (no Gmail/MailApp,
+  no Drive). Fail-closed pilot gate `REGISTRATION=pilot`. Global daily send cap. Local pilot server
+  `tools/trampa_pilot_server.js` (loopback only, allowlisted files only).
 - **Rights gate.** `tools/trampa_content.RIGHTS_PENDING` lists the open image-rights items; a published build fails
   while it is not empty.
 - **Analytics.** Server events added: `verification_failed`, `guide_delivery_failed`, the four `download_*`. The

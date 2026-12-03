@@ -49,6 +49,7 @@
     busy: 'Hay mucha actividad en este momento. Vuelve a intentarlo en unos segundos.',
     mail_failed: 'No hemos podido enviarte el correo. Inténtalo de nuevo más tarde.',
     not_configured: 'La inscripción todavía no está activa. Vuelve pronto.',
+    pilot_closed: 'La guía todavía no está disponible: estamos haciendo las últimas pruebas. Vuelve pronto.',
     unavailable: 'Algo ha fallado de nuestro lado. Inténtalo de nuevo en unos minutos.',
     network: 'No hay conexión con el servidor. Comprueba tu conexión e inténtalo de nuevo.',
     invalid_request: 'No hemos podido procesar la solicitud. Recarga la página e inténtalo de nuevo.'

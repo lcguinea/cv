@@ -21,7 +21,7 @@ const RELEASE = process.env.TRAMPA_RELEASE_DIR;
 if (!RELEASE) throw new Error('TRAMPA_RELEASE_DIR is required (release package with archivos/ and MANIFEST_SHA256_RELEASE.txt)');
 const MANIFEST = Object.fromEntries(fs.readFileSync(path.join(RELEASE, 'MANIFEST_SHA256_RELEASE.txt'), 'utf8').trim().split('\n')
   .map((l) => l.split(/\s+/)).map(([h, f]) => [f, h]));
-const O = 'http://127.0.0.1:8793', L = O + '/la-trampa-del-streaming/';
+const O = 'http://127.0.0.1:' + (process.env.TRAMPA_PORT || 8793), L = O + '/la-trampa-del-streaming/';
 const SHOTS = process.argv[2]; fs.mkdirSync(SHOTS, { recursive: true });
 const results = {}; const ok = (k, v, d = '') => { results[k] = v ? 'PASS' : 'FAIL ' + d; };
 const getJ = async (p) => (await fetch(O + p)).json();
@@ -163,7 +163,7 @@ const saved = {};
   await ctx.close();
 }
 const mails2 = await getJ('/__dev/mails');
-ok('mail_sequence', JSON.stringify(mails2.map((m) => m.subject.slice(0, 12))) === JSON.stringify(['Confirma tu ', 'Tu guía: Las', 'Bienvenido a']));
+ok('mail_sequence', JSON.stringify(mails2.map((m) => m.subject.slice(0, 12))) === JSON.stringify(['Confirma tu ', 'Tu guía: Las', 'Ya estás en ']));
 ok('guide_mail_has_no_file_location', !/drive\.google|FAKE-/.test(mails2[1].body + mails2[1].htmlBody));
 fs.writeFileSync(`${SHOTS}/correos-de-prueba.json`, JSON.stringify(mails2, null, 1));
 
@@ -214,13 +214,13 @@ const soloConfirm = /#confirmar=([0-9a-f.]+)/.exec((await getJ('/__dev/mails')).
   await page.goto(L + 'guia/#confirmar=' + soloConfirm, { waitUntil: 'networkidle' });
   await page.waitForSelector('#early-upsell:not([hidden])');
   const soloMails = (await getJ('/__dev/mails')).filter((m) => m.to === 'solo.guia@example.test');
-  ok('guide_without_marketing_consent', soloMails.length === 2 && !soloMails.some((m) => /Bienvenido|baja/.test(m.subject + m.body)));
+  ok('guide_without_marketing_consent', soloMails.length === 2 && !soloMails.some((m) => /Ya estás en la lista|baja/i.test(m.subject + m.body)));
   await page.screenshot({ path: `${SHOTS}/descargas-oferta-lector-escritorio.png`, fullPage: true });
   await page.click('#early-form button');
   ok('optin_requires_checkbox', (await page.textContent('#early-status')).includes('Marca la casilla'));
   await page.check('#e-consent'); await page.click('#early-form button');
   await page.waitForSelector('#early-already:not([hidden])');
-  ok('optin_after_guide', (await getJ('/__dev/mails')).filter((m) => m.to === 'solo.guia@example.test' && /Bienvenido/.test(m.subject)).length === 1);
+  ok('optin_after_guide', (await getJ('/__dev/mails')).filter((m) => m.to === 'solo.guia@example.test' && /^Ya estás en la lista/.test(m.subject)).length === 1);
   await ctx.close();
 }
 
@@ -293,6 +293,27 @@ const soloConfirm = /#confirmar=([0-9a-f.]+)/.exec((await getJ('/__dev/mails')).
   await ctx.close();
 }
 
+// ---------- Pilot: only authorised test addresses (server-side gate, not page-side) ----------
+{
+  await dev('/__dev/prop?k=REGISTRATION&v=pilot');
+  await dev('/__dev/prop?k=MAIL_ALLOWLIST&v=' + encodeURIComponent('autor.piloto@example.test'));
+  const before = (await getJ('/__dev/mails')).length;
+  const { ctx, page } = await newPage(b, [390, 844, 3]);
+  await page.goto(L, { waitUntil: 'networkidle' });
+  await page.fill('#f-email', 'desconocido@example.test'); await page.click('#f-submit');
+  await page.waitForSelector('#form-status.error');
+  ok('pilot_refuses_unlisted_address', (await page.textContent('#form-status')).includes('últimas pruebas'));
+  await page.locator('#guia').screenshot({ path: `${SHOTS}/piloto-direccion-no-autorizada-movil.png` });
+  const sheetsNow = JSON.stringify(await getJ('/__dev/sheets'));
+  ok('pilot_stores_nothing_for_unlisted', !sheetsNow.includes('desconocido@') && (await getJ('/__dev/mails')).length === before);
+  ok('pilot_api_refuses_direct_call', (await api({ op: 'request', requestId: 'e2e-piloto-directo-01', email: 'otro@example.test' })).error === 'pilot_closed');
+  await page.fill('#f-email', 'autor.piloto@example.test'); await page.click('#f-submit');
+  await page.waitForSelector('#form-success:not([hidden])');
+  ok('pilot_accepts_listed_address', (await getJ('/__dev/mails')).filter((m) => m.to === 'autor.piloto@example.test').length === 1);
+  await dev('/__dev/prop?k=REGISTRATION&v=open');
+  await ctx.close();
+}
+
 // ---------- E. Analytics ----------
 const report = await getJ('/__dev/report');
 fs.writeFileSync(`${SHOTS}/informe-prueba.json`, JSON.stringify(report, null, 1));
@@ -301,7 +322,7 @@ fs.writeFileSync(`${SHOTS}/hojas-prueba.json`, JSON.stringify(sheets, null, 1));
 const evRows = sheets.Eventos.slice(1);
 const evs = evRows.map((r) => r[1]);
 for (const e of ['landing_view', 'cta_primary_click', 'cta_secondary_click', 'guide_request', 'guide_request_repeat', 'email_confirmed', 'guide_delivered',
-  'guide_delivery_failed', 'early_reader_subscribed', 'guide_access', 'download_a4', 'download_movil', 'download_imprimir', 'download_rellenable', 'unsubscribe', 'erase']) {
+  'guide_delivery_failed', 'early_reader_subscribed', 'guide_access', 'pilot_rejected', 'download_a4', 'download_movil', 'download_imprimir', 'download_rellenable', 'unsubscribe', 'erase']) {
   ok('event_' + e, evs.includes(e), evs.join(','));
 }
 ok('attribution_captured', evRows.some((r) => r[1] === 'guide_request' && r[2] === 'instagram' && r[3] === 'bio' && r[4] === 'guia-10-metricas' && r[5] === 'reel-001'));

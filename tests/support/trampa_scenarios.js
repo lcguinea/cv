@@ -235,8 +235,92 @@ const scenarios = {
     env.mailError = null;
     env.post(req('luz@example.test'));
     assert.strictEqual(env.mails.length, 1, 'a failed send does not count against the per-address limit');
-    const quota = makeEnv(); quota.mailQuota = 0;
+    // Global daily cap (below the provider's limit): the request past the cap fails safely.
+    const cap = makeEnv({ props: { MAX_MAILS_PER_DAY: '1' } });
+    assert.deepStrictEqual(cap.post(req('m1@example.test')), { ok: true, status: 'check_email' });
+    assert.deepStrictEqual(cap.post(req('m2@example.test')), { ok: false, error: 'mail_failed' });
+    cap.advance(24 * 3600000);
+    assert.deepStrictEqual(cap.post(req('m3@example.test')), { ok: true, status: 'check_email' }, 'the cap resets the next day');
+    // MailApp fallback keeps its own quota check.
+    const quota = makeEnv({ props: { MAIL_TRANSPORT: 'mailapp' } }); quota.mailQuota = 0;
     assert.deepStrictEqual(quota.post(req('m@example.test')), { ok: false, error: 'mail_failed' });
+  },
+
+  pilot_accepts_only_authorised_test_addresses() {
+    const env = makeEnv({ props: { REGISTRATION: 'pilot', MAIL_MODE: 'allowlist', MAIL_ALLOWLIST: 'autor@example.test, @example.test' } });
+    // A domain entry does not authorise a pilot request: only exact addresses do.
+    assert.deepStrictEqual(env.post(req('extrano@example.test')), { ok: false, error: 'pilot_closed' });
+    assert.deepStrictEqual(env.post(req('otra@example.org', { earlyReader: true, consentVersion: V })), { ok: false, error: 'pilot_closed' });
+    assert.strictEqual(env.table('Suscriptores').length, 0, 'nothing stored for a refused address');
+    assert.strictEqual(env.table('Consentimientos').length, 0);
+    assert.strictEqual(env.mails.length, 0);
+    assert.ok(!JSON.stringify(env.book).includes('extrano') && !JSON.stringify(env.book).includes('otra@'), 'no trace of refused addresses');
+    assert.deepStrictEqual(env.events(), ['pilot_rejected', 'pilot_rejected']);
+    // The authorised address goes through the whole journey.
+    const t = flowToConfirm(env, 'autor@example.test', { earlyReader: true, consentVersion: V });
+    const r = env.post({ op: 'confirm', token: t });
+    assert.strictEqual(r.status, 'confirmed');
+    assert.strictEqual(env.post({ op: 'download', token: r.accessToken, file: 'a4' }).ok, true);
+    // Removing the address from the list closes its access at once (fails closed).
+    env.props.MAIL_ALLOWLIST = '';
+    assert.strictEqual(env.post({ op: 'download', token: r.accessToken, file: 'a4' }).error, 'invalid_token');
+    assert.strictEqual(env.post({ op: 'access', token: r.accessToken }).error, 'invalid_token');
+    assert.deepStrictEqual(env.post(req('autor@example.test')), { ok: false, error: 'pilot_closed' });
+  },
+
+  pilot_is_the_default() {
+    const props = { REGISTRATION: undefined };
+    const env = makeEnv({ props });
+    delete env.props.REGISTRATION;
+    assert.deepStrictEqual(env.post(req('quien@example.test')), { ok: false, error: 'pilot_closed' }, 'no REGISTRATION property → pilot');
+    env.props.REGISTRATION = 'abierto';
+    assert.deepStrictEqual(env.post(req('quien@example.test')), { ok: false, error: 'not_configured' }, 'unknown value fails closed');
+  },
+
+  zeptomail_transport_sends_without_tracking() {
+    const env = makeEnv({ props: { REPLY_TO: 'respuestas@example.test' } });
+    env.post({ op: 'confirm', token: flowToConfirm(env, 'zara@example.test', { earlyReader: true, consentVersion: V }) });
+    assert.deepStrictEqual(env.mails.map((m) => m.from + '>' + m.to), Array(3).fill('remitente@example.test>zara@example.test'));
+    assert.ok(env.mails.every((m) => m.trackOpens === false && m.trackClicks === false), 'no open pixel, no link rewriting');
+    assert.ok(env.mails.every((m) => m.fromName === 'Luis Guinea' && m.replyTo === 'respuestas@example.test' && m.body && m.htmlBody));
+    assert.ok(env.fetches.every((f) => f.url === 'https://cpaas.zoho.com/v1.1/email'), 'only the ZeptoMail endpoint is called');
+    // The key never reaches the sheet or the configuration report.
+    const dump = JSON.stringify(env.book) + env.ctx.verificarConfiguracion();
+    assert.ok(!dump.includes('fake-agent-key'), 'key leaked');
+    // Wrong key, expired credits: the request fails safely and nothing is sent.
+    const bad = makeEnv(); bad.zeptoIssuedKey = 'another-key-0000000000000000';
+    assert.deepStrictEqual(bad.post(req('a@example.test')), { ok: false, error: 'mail_failed' });
+    const expired = makeEnv(); expired.zeptoCreditsExpired = true;
+    assert.deepStrictEqual(expired.post(req('a@example.test')), { ok: false, error: 'mail_failed' });
+    assert.strictEqual(expired.mails.length, 0);
+    // Hosts outside Zoho and incomplete settings are configuration errors, never destinations.
+    for (const props of [{ ZEPTOMAIL_API_URL: 'https://cpaas.zoho.com.attacker.example' }, { ZEPTOMAIL_API_URL: 'http://cpaas.zoho.com' },
+      { ZEPTOMAIL_TOKEN: '' }, { SENDER_ADDRESS: '' }, { MAIL_TRANSPORT: 'smtp' }]) {
+      assert.deepStrictEqual(makeEnv({ props }).post(req('a@example.test')), { ok: false, error: 'not_configured' }, JSON.stringify(props));
+    }
+    // With mail off nothing about the sender is required.
+    assert.deepStrictEqual(makeEnv({ props: { MAIL_MODE: 'off', ZEPTOMAIL_TOKEN: '' } }).post(req('a@example.test')), { ok: true, status: 'check_email' });
+    // Owner test send: only to an exact pilot address.
+    const pilot = makeEnv({ props: { REGISTRATION: 'pilot', MAIL_MODE: 'allowlist', MAIL_ALLOWLIST: 'autor@example.test' } });
+    assert.match(pilot.ctx.enviarPruebaA('otra@example.test'), /^refused/);
+    assert.strictEqual(pilot.ctx.enviarPruebaA('autor@example.test'), 'sent');
+    assert.strictEqual(pilot.mails.length, 1);
+    // The manifest asks only for what the code uses: no Gmail, no Drive, no MailApp.
+    const manifest = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '..', '..', 'apps-script-trampa', 'appsscript.json'), 'utf8'));
+    assert.deepStrictEqual(manifest.oauthScopes.sort(), ['https://www.googleapis.com/auth/script.external_request',
+      'https://www.googleapis.com/auth/script.scriptapp', 'https://www.googleapis.com/auth/spreadsheets']);
+  },
+
+  configuration_report_reveals_no_secrets() {
+    const env = makeEnv({ props: { REGISTRATION: 'pilot', MAIL_MODE: 'allowlist', MAIL_ALLOWLIST: 'autor@example.test' } });
+    env.ctx.configurar();
+    const out = env.ctx.verificarConfiguracion();
+    const r = JSON.parse(out);
+    assert.strictEqual(r.registration, 'pilot'); assert.strictEqual(r.allowlistAddresses, 1); assert.strictEqual(r.sheet, 'ok');
+    assert.deepStrictEqual(r.files, ['a4', 'movil', 'imprimir', 'rellenable']);
+    for (const secret of [env.props.HMAC_SECRET, 'fake-agent-key', 'autor@example.test']) assert.ok(!out.includes(secret));
+    const empty = makeEnv({ props: { REGISTRATION: 'pilot', MAIL_ALLOWLIST: '' } });
+    assert.ok(JSON.parse(empty.ctx.verificarConfiguracion()).problems.some((p) => /pilot without test addresses/.test(p)));
   },
 
   busy_and_not_configured() {

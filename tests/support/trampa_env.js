@@ -1,5 +1,6 @@
 // Runs apps-script-trampa/Code.gs in a Node vm with in-memory fakes of the Google services it uses:
-// PropertiesService, CacheService, LockService, Utilities, SpreadsheetApp, MailApp, ContentService and ScriptApp.
+// PropertiesService, CacheService, LockService, Utilities, SpreadsheetApp, MailApp, UrlFetchApp (a fake ZeptoMail email
+// API), ContentService and ScriptApp.
 // Shared by tests/support/trampa_scenarios.js and tools/trampa_dev_server.js. No network, no account, no secrets.
 // Fakes follow the documented behaviour the code depends on: a leading apostrophe stores a cell as text and is not
 // returned by getValues(); MailApp throws when the quota is exhausted; LockService.tryLock fails while held.
@@ -21,8 +22,29 @@ function makeEnv(opts = {}) {
       SHEET_ID: 'sheet-trampa', HMAC_SECRET: 'f'.repeat(16) + crypto.randomBytes(24).toString('hex'),
       FILE_A4_ID: 'FAKE-A4-ID-000000000000000', FILE_MOVIL_ID: 'FAKE-MOVIL-ID-0000000000000',
       FILE_IMPRIMIR_ID: 'FAKE-IMPRIMIR-ID-0000000000', FILE_RELLENABLE_ID: 'FAKE-RELLENABLE-ID-00000000', MAIL_MODE: 'live',
+      REGISTRATION: 'open', SENDER_ADDRESS: 'remitente@example.test', ZEPTOMAIL_TOKEN: 'Zoho-enczapikey fake-agent-key-0123456789abcdef',
     }, opts.props),
     book: {}, mails: [], cache: {}, lockHeld: false, mailError: null, mailQuota: 100, sheetError: null, triggers: [],
+    fetches: [], zeptoCreditsExpired: false,
+    // The agent key ZeptoMail actually issued (independent of what the script is configured with).
+    zeptoIssuedKey: 'fake-agent-key-0123456789abcdef',
+  };
+  // Fake ZeptoMail (Zoho CPaaS) email API: accepts only the configured agent key and a sender on the verified domain,
+  // records the mail like a mailbox would, and answers the documented error shapes (invalid key, credits expired).
+  const fetchApi = {
+    fetch: (url, o) => {
+      env.fetches.push({ url, method: o.method, auth: o.headers && o.headers.Authorization ? 'present' : 'absent' });
+      const resp = (code, body) => ({ getResponseCode: () => code, getContentText: () => JSON.stringify(body) });
+      if (url !== 'https://cpaas.zoho.com/v1.1/email') return resp(404, {});
+      if (o.headers.Authorization !== 'Zoho-enczapikey ' + env.zeptoIssuedKey) return resp(401, { error: { code: 'TM_3601', sub_code: 'SERR_157' } });
+      if (env.zeptoCreditsExpired) return resp(400, { error: { code: 'TM_5001', sub_code: 'LE_101', message: 'Credits expired' } });
+      if (env.mailError) return resp(500, { error: { message: env.mailError } });
+      const m = JSON.parse(o.payload);
+      if (!m.from || !/@example\.test$/.test(m.from.address) || !m.subject || !m.htmlbody) return resp(400, { error: { code: 'TM_3201' } });
+      env.mails.push({ to: m.to[0].email_address.address, from: m.from.address, fromName: m.from.name, replyTo: m.reply_to ? m.reply_to[0].address : '',
+        subject: m.subject, htmlBody: m.htmlbody, body: m.textbody, trackOpens: m.track_opens, trackClicks: m.track_clicks, transport: 'zeptomail' });
+      return resp(200, { data: [{ code: 'EM_104', additional_info: [], message: 'OK' }], message: 'OK', request_id: 'req-fake' });
+    },
   };
   const sheetApi = (name) => ({
     appendRow: (row) => { if (env.sheetError) throw new Error(env.sheetError); env.book[name].push(row.map((v) => (v === undefined ? '' : store(v)))); },
@@ -45,7 +67,7 @@ function makeEnv(opts = {}) {
     get: (k) => (k in env.cache ? env.cache[k] : null),
     put: (k, v, ttl) => { if (k.length > 250) throw new Error('key too long'); if (ttl > 21600) throw new Error('Invalid expiration'); env.cache[k] = v; },
   };
-  const propsApi = { getProperty: (k) => (k in env.props ? env.props[k] : null) };
+  const propsApi = { getProperty: (k) => (k in env.props ? env.props[k] : null), setProperty: (k, v) => { env.props[k] = String(v); return propsApi; } };
   const FakeDate = class extends Date {
     constructor(...a) { if (a.length) super(...a); else super(env.now); }
     static now() { return env.now; }
@@ -84,6 +106,7 @@ function makeEnv(opts = {}) {
       },
       getRemainingDailyQuota: () => env.mailQuota,
     },
+    UrlFetchApp: fetchApi,
     ContentService: { MimeType: { JSON: 'json' }, createTextOutput: (s) => ({ content: s, setMimeType() { return this; } }) },
     ScriptApp: {
       getProjectTriggers: () => env.triggers.map((t) => ({ getHandlerFunction: () => t })),

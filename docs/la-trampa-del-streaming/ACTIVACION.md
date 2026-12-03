@@ -1,41 +1,35 @@
 # Production activation runbook: La Trampa del Streaming
 
-Revised in Mission 009 (2026-12-03). **Nothing below has been done.** Each step needs the author's explicit order at
+Revised in Mission 010 (2026-12-03). **Nothing below has been done.** Each step needs the author's explicit order at
 that moment. A step marked ⛔ is a gate: stop if it fails. Secrets and file ids never go into this repository (it is
 public). The complete runbook with owners, verification and rollback for every step is in the author's Drive:
-`Prelanzamiento/17_Launch_Integration/13_Activation_Runbook/`.
+`Prelanzamiento/18_Release_Clearance_and_Activation/09_Activation_Approval/CONTROLLED_ACTIVATION_APPROVAL.md`.
 
 Components:
 - static pages: GitHub Pages, branch `main`, gate `tools/trampa_content.py`;
-- funnel backend: Apps Script web app + private Sheet, `apps-script-trampa/`;
-- four documents: private Drive delivery folder, each file shared by link;
+- funnel backend: Apps Script web app + private Sheet, `apps-script-trampa/`; mail through ZeptoMail (Zoho) from
+  `luisguinea@moctezumamusic.com`;
+- four documents: a Drive folder kept Restricted, each file shared «Anyone with the link» (unlisted, **not private**:
+  a leaked link works until the file is set back to Restricted or replaced);
+- pilot gate: `REGISTRATION=pilot` (default) accepts only the exact test addresses in `MAIL_ALLOWLIST`;
 - Instagram auto-replies: Zernio, configured and OFF (D47/D48). Optional; the launch does not depend on them.
 
 ## 0. Gates before any production step ⛔
-- **Author approval:** `14_Author_Approval/AUTHOR_LAUNCH_APPROVAL.md` signed.
-- **Image rights:** every item of `tools/trampa_content.RIGHTS_PENDING` cleared and removed, which also lets the build publish.
-- **Legal:** the privacy page is final, the `data-draft` banner is removed and the version is dated.
+- **Author approval:** `CONTROLLED_ACTIVATION_APPROVAL.md` §N, each operation authorised separately.
+- **Image rights:** cleared (decision D67); `RIGHTS_PENDING = ()` with `RIGHTS_CLEARANCE` recording how.
+- **Legal:** the privacy page is the final proposed text v3; its `data-draft` notice is removed when the author approves it.
 
-## 1. Sender and DNS (Workspace admin)
-MailApp always sends **from the account that runs the script**. There is no alias option.
-- **Option A, cheapest:** deploy from `luis.guinea@recmusica.com`.
-  - Fix recmusica.com SPF (`include:_spf.google.com`), DKIM and DMARC first.
-- **Option B, brand:** a Workspace user on luisguinea.com.
-  - This is a paid licence.
-  - luisguinea.com needs a verification TXT, `MX smtp.google.com` priority 1, SPF, DKIM and DMARC `p=none`.
-
-Exact records: Drive `05_Email/EMAIL_INFRASTRUCTURE.md`.
-
-Verify both of these ⛔:
-- `dig +short MX luisguinea.com`, `dig +short TXT luisguinea.com`, `dig +short TXT _dmarc.luisguinea.com`;
-- Gmail «Show original» shows SPF, DKIM and DMARC = PASS.
+## 1. Sender and DNS (moctezumamusic.com, GoDaddy; Zoho)
+- ZeptoMail account under the existing Zoho organisation; Mail Agent with domain `moctezumamusic.com`.
+- ZeptoMail shows two records to add: a DKIM **TXT** and a bounce **CNAME**. Add exactly those. SPF is not required by
+  ZeptoMail; keep the existing SPF unchanged. Add DMARC `p=none` (exact values in the approval document §E).
+- Verify ⛔: the agent shows the domain «Verified»; `dig +short TXT _dmarc.moctezumamusic.com`; a test mail shows
+  SPF/DKIM/DMARC = PASS in «Show original».
 
 ## 2. Files (author)
-1. Create a delivery folder in Drive and keep it **Restricted**.
-2. Upload the four files from `02_Release_Package/archivos/`.
-3. Check the uploads: in that folder, `shasum -a 256 -c MANIFEST_SHA256_RELEASE.txt` against a downloaded copy of each.
-4. Share **each file** «Anyone with the link · Viewer», downloads allowed.
-5. Note the four file ids.
+1. The four files are already in the dedicated Drive folder (hash-verified, not shared).
+2. When authorised, share **each file** «Anyone with the link · Viewer», downloads allowed. Leave the folder Restricted.
+3. Note the four file ids (private approval document only, never this repository).
 
 ## 3. Backend (author, ≈20 min; `apps-script-trampa/README.md`)
 1. Create a private Sheet.
@@ -44,9 +38,9 @@ Verify both of these ⛔:
    - `SHEET_ID`;
    - `HMAC_SECRET` (`openssl rand -hex 32`);
    - `FILE_A4_ID`, `FILE_MOVIL_ID`, `FILE_IMPRIMIR_ID`, `FILE_RELLENABLE_ID`;
-   - `MAIL_MODE=allowlist` and `MAIL_ALLOWLIST=<own test addresses>`;
-   - `REPLY_TO`.
-4. Run `configurar()`.
+   - `REGISTRATION=pilot`, `MAIL_MODE=allowlist` and `MAIL_ALLOWLIST=<own test addresses>`;
+   - `SENDER_ADDRESS`, `ZEPTOMAIL_TOKEN`; optional `REPLY_TO`.
+4. Run `configurar()`, then `verificarConfiguracion()` (`ok: true`, no problems) and `enviarPruebaA('<test address>')`.
 5. Deploy the web app (Execute as: Me · Access: Anyone).
 6. Probe ⛔:
    `curl -s -X POST -H 'content-type: text/plain' --data '{"op":"event","name":"landing_view","utm":{}}' '<exec url>'`
@@ -59,10 +53,16 @@ Verify both of these ⛔:
 4. Run these checks; all must pass ⛔:
    - `python3 -m unittest tests/test_trampa.py`;
    - `node tests/support/trampa_scenarios.js`;
-   - `node tools/trampa_dev_server.js & TRAMPA_NODE_MODULES=… TRAMPA_RELEASE_DIR=… node tools/trampa_e2e.mjs <dir>` (88 checks);
+   - `node tools/trampa_dev_server.js & TRAMPA_NODE_MODULES=… TRAMPA_RELEASE_DIR=… node tools/trampa_e2e.mjs <dir>` (94 checks; `--port`/`TRAMPA_PORT` if 8793 is taken);
    - `python3 tools/build_site.py --out <tmp> && ls <tmp>/la-trampa-del-streaming`.
 
-## 5. Publish the pages (still `MAIL_MODE=allowlist`)
+## 4b. Protected pilot (before any publication)
+`TRAMPA_PILOT_EXEC=<exec url> node tools/trampa_pilot_server.js` serves only the allowlisted pages on 127.0.0.1:8794
+with the real backend URL. Set `SITE_URL=http://127.0.0.1:8794/la-trampa-del-streaming/` for the pilot so mail links
+return there. Run S1–S11 below with the author's own addresses. Access control is the backend's pilot gate, not the
+local server. Afterwards set `SITE_URL` back to the public URL and delete the pilot rows.
+
+## 5. Publish the pages (still `REGISTRATION=pilot`, `MAIL_MODE=allowlist`)
 - Push and merge only with the author's explicit order, and with an explicit refspec: the branch tracks `origin/main`.
 - Then `curl -sI https://luisguinea.com/la-trampa-del-streaming/` must return `200` ⛔.
 
@@ -82,7 +82,10 @@ Verify both of these ⛔:
 | S10 | `actualizarInforme()` | The `smoke` campaign is counted. There are no addresses outside `Suscriptores` |
 | S11 | Delete the smoke rows | Only headers remain |
 
-All S1–S11 must pass ⛔. Then set `MAIL_MODE=live` and repeat S2 with a non-allowlisted own address.
+S12: submit an address that is not on the list → «estamos haciendo las últimas pruebas», and no row in `Suscriptores`.
+
+All S1–S12 must pass ⛔. Public launch (separate authorisation): `REGISTRATION=open` and `MAIL_MODE=live`, then repeat S2
+with a non-allowlisted own address.
 
 ## 7. Go live
 Bio link: `https://luisguinea.com/la-trampa-del-streaming/?utm_source=instagram&utm_medium=bio&utm_campaign=guia-10-metricas`.
@@ -94,6 +97,8 @@ Only after that, publish the campaign posts. Instagram automation follows its ow
 | Problem | Action | Effect | Time |
 |---|---|---|---|
 | Wrong or excessive mail | Script Property `MAIL_MODE=off` | All mail stops; requests still recorded | < 1 min |
+| Registration must close | `REGISTRATION=pilot` (and empty `MAIL_ALLOWLIST`) | Every new request gets `pilot_closed`; nothing stored | < 1 min |
+| ZeptoMail key leaked | Delete the token in the Mail Agent, generate a new one, update `ZEPTOMAIL_TOKEN` | Old key dead at once | < 5 min |
 | Backend misbehaving | Archive the web-app deployment | The form shows its connection-error message; pages stay up | < 2 min |
 | One document wrong | Empty its `FILE_*_ID` | That document disappears from the page and mails | < 1 min |
 | Documents must be withdrawn | Drive: set each file to «Restricted» | Every handed-out link stops working | < 1 min |

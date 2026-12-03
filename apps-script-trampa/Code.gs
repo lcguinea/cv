@@ -22,6 +22,12 @@
  * Secretos y configuración: solo en Script Properties (ver README.md). Nada secreto en el código ni en el repositorio.
  * Correo: MAIL_MODE = off | allowlist | live. Por defecto «allowlist»: solo se envía a direcciones de MAIL_ALLOWLIST,
  * para que ninguna prueba pueda escribir a personas reales antes de la aprobación.
+ * Inscripción: REGISTRATION = pilot | open. Por defecto «pilot» (falla cerrado): solo se aceptan solicitudes de las
+ * direcciones exactas de MAIL_ALLOWLIST; cualquier otra recibe «pilot_closed» y no se guarda ni se envía nada.
+ * Envío: MAIL_TRANSPORT = zeptomail (API de correo transaccional de Zoho, remitente SENDER_ADDRESS, con un token que
+ * solo sirve para enviar) | mailapp (cuenta de Google que ejecuta el script; requiere añadir script.send_mail al
+ * manifiesto). No se usa la API del buzón de Zoho Mail: su política de uso prohíbe los correos automáticos y
+ * transaccionales desde un buzón. El token vive solo en Script Properties y nunca se registra.
  */
 
 var MAX_BODY_BYTES = 4096;
@@ -37,7 +43,7 @@ var UTM_RE = /^[a-z0-9._-]{1,60}$/;
 // Versiones de los textos que la persona ve al dar su consentimiento. Cambiar el texto obliga a cambiar la versión,
 // y el registro de consentimientos guarda la versión aceptada.
 var CONSENT_VERSIONS = ['lectores-2026-12-02-v1'];
-var PRIVACY_VERSION = 'privacidad-2026-12-03-borrador-v2';
+var PRIVACY_VERSION = 'privacidad-2026-12-03-v3';
 
 // Los cuatro documentos de la primera edición (Misión 009). Cada uno es un archivo de Drive compartido solo por enlace,
 // dentro de una carpeta de entrega que no contiene nada más. El script nunca abre Drive (sin permiso de Drive): solo
@@ -56,7 +62,7 @@ var DRIVE_ID_RE = /^[A-Za-z0-9_-]{20,100}$/;
 var CLIENT_EVENTS = ['landing_view', 'cta_primary_click', 'cta_secondary_click'];
 var SERVER_EVENTS = ['guide_request', 'guide_request_repeat', 'verification_failed', 'email_confirmed', 'guide_delivered',
   'guide_delivery_failed', 'guide_access', 'download_a4', 'download_movil', 'download_imprimir', 'download_rellenable',
-  'early_reader_subscribed', 'unsubscribe', 'erase'];
+  'early_reader_subscribed', 'unsubscribe', 'erase', 'pilot_rejected'];
 
 var FIELDS = {
   request: ['op', 'requestId', 'email', 'name', 'earlyReader', 'consentVersion', 'website', 'utm'],
@@ -90,6 +96,10 @@ var DEFAULTS = {
   SITE_URL: 'https://luisguinea.com/la-trampa-del-streaming/',
   MAIL_MODE: 'allowlist',
   MAIL_ALLOWLIST: '',
+  REGISTRATION: 'pilot',
+  MAIL_TRANSPORT: 'zeptomail',
+  MAX_MAILS_PER_DAY: '150',
+  ZEPTOMAIL_API_URL: 'https://cpaas.zoho.com',
   SENDER_NAME: 'Luis Guinea',
   REPLY_TO: '',
   CONFIRM_HOURS: '48',
@@ -115,6 +125,11 @@ function loadConfig_() {
     siteUrl: get('SITE_URL'),
     mailMode: get('MAIL_MODE'),
     allowlist: String(get('MAIL_ALLOWLIST') || '').split(',').map(function (s) { return s.trim().toLowerCase(); }).filter(String),
+    registration: get('REGISTRATION'),
+    transport: get('MAIL_TRANSPORT'),
+    maxMailsDayTotal: Number(get('MAX_MAILS_PER_DAY')),
+    senderAddress: String(p.getProperty('SENDER_ADDRESS') || '').trim().toLowerCase(),
+    zepto: { apiUrl: get('ZEPTOMAIL_API_URL'), token: String(p.getProperty('ZEPTOMAIL_TOKEN') || '').replace(/^Zoho-enczapikey\s+/, '').trim() },
     senderName: get('SENDER_NAME'),
     replyTo: get('REPLY_TO'),
     confirmHours: Number(get('CONFIRM_HOURS')),
@@ -129,6 +144,12 @@ function loadConfig_() {
   };
   if (!cfg.sheetId || !cfg.secret || cfg.secret.length < 32) throw new Error('not_configured');
   if (['off', 'allowlist', 'live'].indexOf(cfg.mailMode) === -1) throw new Error('not_configured');
+  if (['pilot', 'open'].indexOf(cfg.registration) === -1) throw new Error('not_configured');
+  if (['zeptomail', 'mailapp'].indexOf(cfg.transport) === -1 || !(cfg.maxMailsDayTotal >= 1)) throw new Error('not_configured');
+  // Con el envío activo, la configuración de ZeptoMail tiene que estar completa y apuntar solo a un dominio de Zoho.
+  if (cfg.transport === 'zeptomail' && cfg.mailMode !== 'off') {
+    if (!ZEPTO_API_RE.test(cfg.zepto.apiUrl) || cfg.zepto.token.length < 20 || !EMAIL_RE.test(cfg.senderAddress)) throw new Error('not_configured');
+  }
   // https only; plain http is accepted solely for the local test server (tools/trampa_dev_server.js).
   if (!/^(https:\/\/|http:\/\/127\.0\.0\.1:\d+\/)/.test(cfg.siteUrl) || !/\/$/.test(cfg.siteUrl)) throw new Error('not_configured');
   if (!(cfg.accessDays >= 0) || !(cfg.maxDownloadsHour >= 1)) throw new Error('not_configured');
@@ -291,6 +312,12 @@ function utmOf_(sub) {
 
 // ---------- correo ----------
 
+// Hosts documented by Zoho for the CPaaS (ZeptoMail) email API: the current cpaas.zoho.* and the classic api.zeptomail.*.
+var ZEPTO_API_RE = /^https:\/\/(cpaas\.zoho|api\.zeptomail)\.(com|eu|in|com\.au|jp|ca|sa|com\.cn)$/;
+
+/** Piloto: solo direcciones exactas de la lista (no dominios). */
+function pilotAllowed_(cfg, email) { return cfg.registration === 'open' || cfg.allowlist.indexOf(email) !== -1; }
+
 function mailAllowed_(cfg, to) {
   if (cfg.mailMode === 'live') return true;
   if (cfg.mailMode === 'off') return false;
@@ -304,15 +331,45 @@ function sendMail_(cfg, sub, kind, msg) {
   if (!mailAllowed_(cfg, sub.email)) result = 'suppressed';
   else {
     try {
-      if (MailApp.getRemainingDailyQuota() < 1) throw new Error('quota');
-      var m = { to: sub.email, subject: msg.subject, body: msg.body, htmlBody: msg.html, name: cfg.senderName };
-      if (cfg.replyTo) m.replyTo = cfg.replyTo;
-      MailApp.sendEmail(m);
+      takeDailySend_(cfg);
+      if (cfg.transport === 'zeptomail') zeptoSend_(cfg, sub, msg);
+      else {
+        if (MailApp.getRemainingDailyQuota() < 1) throw new Error('quota');
+        var m = { to: sub.email, subject: msg.subject, body: msg.body, htmlBody: msg.html, name: cfg.senderName };
+        if (cfg.replyTo) m.replyTo = cfg.replyTo;
+        MailApp.sendEmail(m);
+      }
       result = 'sent';
     } catch (err) { result = 'failed'; }
   }
   try { sheet_(cfg, 'mail').appendRow([nowIso_(), sub.id, kind, result].map(cell_)); } catch (e) { /* registro auxiliar */ }
   return result;
+}
+
+/** Tope global de envíos al día (por debajo del límite del proveedor). Cuenta antes de enviar: un fallo también gasta cupo. */
+function takeDailySend_(cfg) {
+  var props = PropertiesService.getScriptProperties();
+  var today = day_(cfg, Date.now());
+  var parts = String(props.getProperty('MAIL_DAY_COUNT') || '').split(':');
+  var n = parts[0] === today ? Number(parts[1] || 0) : 0;
+  if (n >= cfg.maxMailsDayTotal) throw new Error('daily_cap');
+  props.setProperty('MAIL_DAY_COUNT', today + ':' + (n + 1));
+}
+
+/**
+ * Envía un correo con la API de ZeptoMail (Zoho). Sin seguimiento de aperturas ni de clics: la política de privacidad
+ * promete que no hay píxeles. Lanza si ZeptoMail no lo acepta; nunca registra el token ni la dirección.
+ */
+function zeptoSend_(cfg, sub, msg) {
+  var mail = { from: { address: cfg.senderAddress, name: cfg.senderName },
+    to: [{ email_address: { address: sub.email } }],
+    subject: msg.subject, htmlbody: msg.html, textbody: msg.body, track_opens: false, track_clicks: false };
+  if (cfg.replyTo) mail.reply_to = [{ address: cfg.replyTo }];
+  var r = UrlFetchApp.fetch(cfg.zepto.apiUrl + '/v1.1/email', { method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+    followRedirects: false, headers: { Accept: 'application/json', Authorization: 'Zoho-enczapikey ' + cfg.zepto.token },
+    payload: JSON.stringify(mail) });
+  var code = r.getResponseCode();
+  if (code !== 200 && code !== 201) throw new Error('zeptomail_' + code);
 }
 
 function esc_(s) {
@@ -334,7 +391,7 @@ function greeting_(sub) { return sub.name ? 'Hola, ' + sub.name + ':' : 'Hola:';
 function verificationMail_(cfg, sub, token) {
   var link = cfg.siteUrl + 'guia/#confirmar=' + token;
   var intro = 'Has pedido la guía «Las 10 métricas que todo artista independiente debería medir». Para enviártela, confirma que esta dirección es tuya:';
-  var extra = sub.early_reader === 'pending' ? 'Al confirmar también quedarás inscrito en la lista de lectores anticipados de La Trampa del Streaming, como pediste. Podrás darte de baja cuando quieras.' : '';
+  var extra = sub.early_reader === 'pending' ? 'Al confirmar también quedarás en la lista de lectores anticipados de La Trampa del Streaming, como pediste. Podrás darte de baja cuando quieras.' : '';
   var ignore = 'Si no has sido tú, ignora este correo: sin confirmación no te escribiremos más y la solicitud se borra en ' + cfg.pendingRetentionDays + ' días.';
   var paras = [greeting_(sub), intro].concat(extra ? [extra] : []);
   return {
@@ -373,28 +430,27 @@ function guideMail_(cfg, sub) {
 function welcomeMail_(cfg, sub) {
   var u = unsubscribeFooter_(cfg, sub);
   var paras = [greeting_(sub),
-    'Gracias por apuntarte como lector anticipado de La Trampa del Streaming.',
+    'Gracias por apuntarte a la lista de lectores anticipados de La Trampa del Streaming.',
     'Estoy escribiendo un libro sobre cómo construir una carrera musical independiente con criterio, en un ecosistema que confunde con facilidad atención, validación y progreso.',
-    'Te escribiré cuando haya avances que merezcan tu tiempo: cómo va el libro y cuándo y cómo podrás leerlo. Nada más. Si en algún momento ya no te interesa, puedes darte de baja con un clic.',
-    'Si te apetece, responde a este correo y cuéntame qué es lo que más te preocupa de tu proyecto musical ahora mismo. Leo todas las respuestas.'];
-  return { subject: 'Bienvenido a los lectores anticipados de La Trampa del Streaming',
+    'Te escribiré cuando haya avances que merezcan tu tiempo: cómo va el libro y cuándo y cómo podrás leerlo. Nada más. Si en algún momento ya no te interesa, puedes darte de baja con un clic.'];
+  return { subject: 'Ya estás en la lista de lectores anticipados de La Trampa del Streaming',
     body: paras.join('\n\n') + '\n\nLuis Guinea\n\n' + u.text,
     html: htmlMail_(paras, null, ['Luis Guinea', u.html]) };
 }
 
 /**
- * CORREO 04 · pregunta opcional a los lectores anticipados. SOLO PLANTILLA: ningún flujo lo envía. Está pensado para
+ * CORREO 04 · pregunta opcional a los lectores anticipados. DESACTIVADO: es solo una plantilla y ningún flujo lo envía. Está pensado para
  * enviarlo a mano (o desde la herramienta de envío que el autor apruebe) únicamente a lectores anticipados con
  * consentimiento activo, nunca a quien solo pidió la guía. Ver 17_Launch_Integration/05_Email/.
  */
 function feedbackMail_(cfg, sub) {
   var u = unsubscribeFooter_(cfg, sub);
   var paras = [greeting_(sub),
-    'Te escribo porque te apuntaste como lector anticipado de La Trampa del Streaming.',
+    'Te escribo porque te apuntaste a la lista de lectores anticipados de La Trampa del Streaming.',
     'Mientras sigo escribiendo, quiero hacerte una sola pregunta: ¿qué es lo que más te preocupa de tu proyecto musical ahora mismo?',
     'Puedes responder a este correo con una frase o con todo lo que quieras contar. Leo todas las respuestas y me ayudan a decidir qué necesita el libro. No publicaré nada de lo que me cuentes sin pedirte permiso.',
     'Si prefieres no responder, no pasa nada: seguirás recibiendo solo noticias del libro.'];
-  return { subject: 'Una pregunta para los lectores anticipados',
+  return { subject: 'Una pregunta sobre tu proyecto musical',
     body: paras.join('\n\n') + '\n\nLuis Guinea\n\n' + u.text,
     html: htmlMail_(paras, null, ['Luis Guinea', u.html]) };
 }
@@ -492,6 +548,11 @@ function requestGuide_(cfg, raw) {
   var req = v.value;
   // Un bot que rellena el campo oculto recibe la misma respuesta que una persona y no provoca nada.
   if (req.honeypot) return CHECK_EMAIL;
+  // Piloto: una dirección que no está autorizada no deja rastro (ni fila, ni consentimiento, ni correo). Solo un contador anónimo.
+  if (!pilotAllowed_(cfg, req.email)) {
+    if (!overLimit_('pr', cfg.maxRequestsHour)) logEvent_(cfg, 'pilot_rejected', cleanUtm_(null));
+    return { ok: false, error: 'pilot_closed' };
+  }
 
   var cache = CacheService.getScriptCache();
   var fp = sha256Hex_([req.email, req.name, req.early, req.consentVersion].join('|'));
@@ -589,6 +650,7 @@ function confirm_(cfg, raw) {
     var stored = String(sub && sub.confirm_hash || '');
     var used = /^used:/.test(stored);
     if (!sub || !stored || !safeEqual_(sha256Hex_('confirm:' + tok.secret), stored.replace(/^used:/, ''))) return { ok: false, error: 'invalid_token' };
+    if (!pilotAllowed_(cfg, sub.email)) return { ok: false, error: 'invalid_token' };
     if (Date.now() > Date.parse(sub.confirm_expires)) return { ok: false, error: 'expired' };
 
     var first = sub.status !== 'confirmed';
@@ -628,7 +690,7 @@ function access_(cfg, raw) {
   if (!tok || !checkSigned_(cfg, 'access', tok)) return { ok: false, error: 'invalid_token' };
   return withLock_(function () {
     var sub = findSub_(cfg, function (s) { return s.id === tok.id; });
-    if (!sub || sub.status !== 'confirmed') return { ok: false, error: 'invalid_token' };
+    if (!sub || sub.status !== 'confirmed' || !pilotAllowed_(cfg, sub.email)) return { ok: false, error: 'invalid_token' };
     if (accessExpired_(cfg, sub)) return { ok: false, error: 'access_expired' };
     if (!cfg.guideAvailable) return { ok: false, error: 'guide_unavailable' };
     if (!sub.guide_first_access_at) sub.guide_first_access_at = nowIso_();
@@ -652,7 +714,7 @@ function download_(cfg, raw) {
   if (typeof raw.file !== 'string' || FILE_KEYS.indexOf(raw.file) === -1) return { ok: false, error: 'invalid_file' };
   return withLock_(function () {
     var sub = findSub_(cfg, function (s) { return s.id === tok.id; });
-    if (!sub || sub.status !== 'confirmed') return { ok: false, error: 'invalid_token' };
+    if (!sub || sub.status !== 'confirmed' || !pilotAllowed_(cfg, sub.email)) return { ok: false, error: 'invalid_token' };
     if (accessExpired_(cfg, sub)) return { ok: false, error: 'access_expired' };
     var id = cfg.files[raw.file];
     if (!id) return { ok: false, error: 'file_unavailable' };
@@ -672,7 +734,7 @@ function earlyReader_(cfg, raw) {
   if (raw.consent !== true || CONSENT_VERSIONS.indexOf(raw.consentVersion) === -1) return { ok: false, error: 'invalid_consent' };
   return withLock_(function () {
     var sub = findSub_(cfg, function (s) { return s.id === tok.id; });
-    if (!sub || sub.status !== 'confirmed') return { ok: false, error: 'invalid_token' };
+    if (!sub || sub.status !== 'confirmed' || !pilotAllowed_(cfg, sub.email)) return { ok: false, error: 'invalid_token' };
     // El enlace firmado solo llega a quien ya demostró que lee el buzón: consentimiento verificado.
     activateEarlyReader_(cfg, sub, raw.consentVersion, 'guide_page', 'consent (RGPD 6.1.a), verified mailbox');
     writeSub_(cfg, sub);
@@ -735,6 +797,55 @@ function configurar() {
   var exists = ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'mantenimiento'; });
   if (!exists) ScriptApp.newTrigger('mantenimiento').timeBased().everyDays(1).atHour(4).create();
   return 'ok';
+}
+
+/**
+ * Diagnóstico para el propietario antes de cada cambio de modo. No muestra secretos ni direcciones: solo si cada
+ * pieza está presente y bien formada. Devuelve JSON.
+ */
+function verificarConfiguracion() {
+  var p = PropertiesService.getScriptProperties();
+  var out = { ok: true, problems: [] };
+  var cfg;
+  try { cfg = loadConfig_(); } catch (e) { out.ok = false; out.problems.push('loadConfig: ' + e.message); }
+  var secret = p.getProperty('HMAC_SECRET') || '';
+  out.hmacSecret = secret.length >= 64 ? 'ok' : 'too_short_or_missing';
+  if (cfg) {
+    out.registration = cfg.registration;
+    out.mailMode = cfg.mailMode;
+    out.transport = cfg.transport;
+    out.allowlistAddresses = cfg.allowlist.filter(function (a) { return a.charAt(0) !== '@'; }).length;
+    out.allowlistDomains = cfg.allowlist.filter(function (a) { return a.charAt(0) === '@'; }).length;
+    out.files = fileList_(cfg);
+    out.siteUrl = cfg.siteUrl;
+    out.sender = cfg.transport === 'zeptomail' ? cfg.senderAddress : 'cuenta de Google del script';
+    out.mailApi = cfg.transport === 'zeptomail' ? cfg.zepto.apiUrl : 'MailApp';
+    out.mailToken = cfg.transport === 'zeptomail' ? (cfg.zepto.token ? 'present' : 'missing') : 'n/a';
+    out.replyTo = cfg.replyTo ? 'set' : 'not set';
+    out.maxMailsPerDay = cfg.maxMailsDayTotal;
+    out.trigger = ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'mantenimiento'; });
+    try { book_(cfg); out.sheet = 'ok'; } catch (e) { out.sheet = 'unreachable'; out.ok = false; }
+    if (cfg.registration === 'pilot' && out.allowlistAddresses === 0) out.problems.push('pilot without test addresses: every request is refused');
+    if (cfg.registration === 'open' && cfg.mailMode !== 'live') out.problems.push('open registration with mail not live');
+    if (cfg.files && !cfg.guideAvailable) out.problems.push('no edition configured');
+  }
+  if (out.hmacSecret !== 'ok') { out.ok = false; out.problems.push('HMAC_SECRET must be 64 hex characters (openssl rand -hex 32)'); }
+  return JSON.stringify(out, null, 1);
+}
+
+/**
+ * Prueba de envío para el propietario: manda UN correo de prueba a una dirección de la lista del piloto. Se niega con
+ * cualquier otra dirección, con el envío desactivado o con el tope diario alcanzado.
+ */
+function enviarPruebaA(email) {
+  var cfg = loadConfig_();
+  var to = normalizeEmail_(email);
+  if (!to || cfg.allowlist.indexOf(to) === -1) return 'refused: only an exact MAIL_ALLOWLIST address';
+  if (cfg.mailMode === 'off') return 'refused: MAIL_MODE=off';
+  var msg = { subject: 'Prueba de envío · La Trampa del Streaming', body: 'Correo de prueba del piloto. No hace falta responder.',
+    html: htmlMail_(['Correo de prueba del piloto. No hace falta responder.'], null, ['Luis Guinea']) };
+  try { takeDailySend_(cfg); if (cfg.transport === 'zeptomail') zeptoSend_(cfg, { email: to }, msg); else MailApp.sendEmail({ to: to, subject: msg.subject, body: msg.body, htmlBody: msg.html, name: cfg.senderName }); return 'sent'; }
+  catch (e) { return 'error: ' + e.message; }
 }
 
 /** Minimización: borra los datos de solicitudes nunca confirmadas tras PENDING_RETENTION_DAYS y actualiza el informe. */

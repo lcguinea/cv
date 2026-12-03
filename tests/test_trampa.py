@@ -216,9 +216,12 @@ class Backend(unittest.TestCase):
 
     def test_safe_mail_default_and_minimal_scopes(self):
         self.assertIn("MAIL_MODE: 'allowlist'", read(CODE))
+        # Registration is closed to everyone but the test addresses unless REGISTRATION=open is set on purpose.
+        self.assertIn("REGISTRATION: 'pilot'", read(CODE))
         manifest = json.loads(read(ROOT / "apps-script-trampa" / "appsscript.json"))
+        # Mail leaves through an HTTPS mail API (external_request); no Gmail, Drive or MailApp permission is requested.
         self.assertEqual(sorted(manifest["oauthScopes"]), sorted([
-            "https://www.googleapis.com/auth/script.send_mail",
+            "https://www.googleapis.com/auth/script.external_request",
             "https://www.googleapis.com/auth/spreadsheets",
             "https://www.googleapis.com/auth/script.scriptapp"]))
 
@@ -247,8 +250,13 @@ class PublicationGate(unittest.TestCase):
         self.assertIsInstance(trampa_content.RIGHTS_PENDING, tuple)
         if trampa_content.PUBLISHED:
             self.assertEqual(trampa_content.RIGHTS_PENDING, (), "image rights pending: public distribution is blocked")
-        else:
-            self.assertTrue(trampa_content.RIGHTS_PENDING, "rights register must stay explicit while unpublished")
+        # Every cleared item must be traceable to a recorded decision; nothing may disappear silently.
+        cleared = {item for item, *_ in trampa_content.RIGHTS_CLEARANCE}
+        self.assertEqual(cleared | {p.split(":")[0] for p in trampa_content.RIGHTS_PENDING}, {"R1", "R2"})
+        for item, decision, date, basis in trampa_content.RIGHTS_CLEARANCE:
+            self.assertRegex(decision, r"^D\d+$", item)
+            self.assertRegex(date, r"^\d{4}-\d{2}-\d{2}$", item)
+            self.assertTrue(basis.strip(), item)
 
 
 if __name__ == "__main__":
