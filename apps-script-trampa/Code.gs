@@ -24,10 +24,11 @@
  * para que ninguna prueba pueda escribir a personas reales antes de la aprobación.
  * Inscripción: REGISTRATION = pilot | open. Por defecto «pilot» (falla cerrado): solo se aceptan solicitudes de las
  * direcciones exactas de MAIL_ALLOWLIST; cualquier otra recibe «pilot_closed» y no se guarda ni se envía nada.
- * Envío: MAIL_TRANSPORT = zeptomail (API de correo transaccional de Zoho, remitente SENDER_ADDRESS, con un token que
- * solo sirve para enviar) | mailapp (cuenta de Google que ejecuta el script; requiere añadir script.send_mail al
- * manifiesto). No se usa la API del buzón de Zoho Mail: su política de uso prohíbe los correos automáticos y
- * transaccionales desde un buzón. El token vive solo en Script Properties y nunca se registra.
+ * Envío: MAIL_TRANSPORT = brevo (API transaccional de Brevo, plan gratuito permanente: 300 correos/día; remitente
+ * SENDER_ADDRESS) | mailapp (cuenta de Google que ejecuta el script; requiere añadir script.send_mail al manifiesto).
+ * El buzón de Zoho Mail solo recibe respuestas: su política de uso prohíbe enviar desde él correos automáticos. La clave
+ * de Brevo vive solo en Script Properties y nunca se registra. Coste cero: al llegar a MAX_MAILS_PER_DAY (por debajo del
+ * límite gratuito) el envío se PAUSA hasta el día siguiente; nunca se paga por enviar más.
  */
 
 var MAX_BODY_BYTES = 4096;
@@ -43,7 +44,7 @@ var UTM_RE = /^[a-z0-9._-]{1,60}$/;
 // Versiones de los textos que la persona ve al dar su consentimiento. Cambiar el texto obliga a cambiar la versión,
 // y el registro de consentimientos guarda la versión aceptada.
 var CONSENT_VERSIONS = ['lectores-2026-12-02-v1'];
-var PRIVACY_VERSION = 'privacidad-2026-12-03-v3';
+var PRIVACY_VERSION = 'privacidad-2026-12-03-v4';
 
 // Los cuatro documentos de la primera edición (Misión 009). Cada uno es un archivo de Drive compartido solo por enlace,
 // dentro de una carpeta de entrega que no contiene nada más. El script nunca abre Drive (sin permiso de Drive): solo
@@ -97,9 +98,8 @@ var DEFAULTS = {
   MAIL_MODE: 'allowlist',
   MAIL_ALLOWLIST: '',
   REGISTRATION: 'pilot',
-  MAIL_TRANSPORT: 'zeptomail',
-  MAX_MAILS_PER_DAY: '150',
-  ZEPTOMAIL_API_URL: 'https://cpaas.zoho.com',
+  MAIL_TRANSPORT: 'brevo',
+  MAX_MAILS_PER_DAY: '280',
   SENDER_NAME: 'Luis Guinea',
   REPLY_TO: '',
   CONFIRM_HOURS: '48',
@@ -129,7 +129,7 @@ function loadConfig_() {
     transport: get('MAIL_TRANSPORT'),
     maxMailsDayTotal: Number(get('MAX_MAILS_PER_DAY')),
     senderAddress: String(p.getProperty('SENDER_ADDRESS') || '').trim().toLowerCase(),
-    zepto: { apiUrl: get('ZEPTOMAIL_API_URL'), token: String(p.getProperty('ZEPTOMAIL_TOKEN') || '').replace(/^Zoho-enczapikey\s+/, '').trim() },
+    brevoKey: String(p.getProperty('BREVO_API_KEY') || '').trim(),
     senderName: get('SENDER_NAME'),
     replyTo: get('REPLY_TO'),
     confirmHours: Number(get('CONFIRM_HOURS')),
@@ -145,10 +145,10 @@ function loadConfig_() {
   if (!cfg.sheetId || !cfg.secret || cfg.secret.length < 32) throw new Error('not_configured');
   if (['off', 'allowlist', 'live'].indexOf(cfg.mailMode) === -1) throw new Error('not_configured');
   if (['pilot', 'open'].indexOf(cfg.registration) === -1) throw new Error('not_configured');
-  if (['zeptomail', 'mailapp'].indexOf(cfg.transport) === -1 || !(cfg.maxMailsDayTotal >= 1)) throw new Error('not_configured');
-  // Con el envío activo, la configuración de ZeptoMail tiene que estar completa y apuntar solo a un dominio de Zoho.
-  if (cfg.transport === 'zeptomail' && cfg.mailMode !== 'off') {
-    if (!ZEPTO_API_RE.test(cfg.zepto.apiUrl) || cfg.zepto.token.length < 20 || !EMAIL_RE.test(cfg.senderAddress)) throw new Error('not_configured');
+  if (['brevo', 'mailapp'].indexOf(cfg.transport) === -1 || !(cfg.maxMailsDayTotal >= 1)) throw new Error('not_configured');
+  // Con el envío activo, la configuración de Brevo tiene que estar completa.
+  if (cfg.transport === 'brevo' && cfg.mailMode !== 'off') {
+    if (!/^xkeysib-[A-Za-z0-9-]{20,}$/.test(cfg.brevoKey) || !EMAIL_RE.test(cfg.senderAddress)) throw new Error('not_configured');
   }
   // https only; plain http is accepted solely for the local test server (tools/trampa_dev_server.js).
   if (!/^(https:\/\/|http:\/\/127\.0\.0\.1:\d+\/)/.test(cfg.siteUrl) || !/\/$/.test(cfg.siteUrl)) throw new Error('not_configured');
@@ -312,8 +312,7 @@ function utmOf_(sub) {
 
 // ---------- correo ----------
 
-// Hosts documented by Zoho for the CPaaS (ZeptoMail) email API: the current cpaas.zoho.* and the classic api.zeptomail.*.
-var ZEPTO_API_RE = /^https:\/\/(cpaas\.zoho|api\.zeptomail)\.(com|eu|in|com\.au|jp|ca|sa|com\.cn)$/;
+var BREVO_SEND_URL = 'https://api.brevo.com/v3/smtp/email';
 
 /** Piloto: solo direcciones exactas de la lista (no dominios). */
 function pilotAllowed_(cfg, email) { return cfg.registration === 'open' || cfg.allowlist.indexOf(email) !== -1; }
@@ -325,14 +324,14 @@ function mailAllowed_(cfg, to) {
   return cfg.allowlist.indexOf(to) !== -1 || cfg.allowlist.indexOf('@' + domain) !== -1;
 }
 
-/** Devuelve 'sent' | 'suppressed' (modo de pruebas) | 'failed'. Nunca lanza. El registro no guarda la dirección. */
+/** Devuelve 'sent' | 'suppressed' (modo de pruebas) | 'paused' (tope diario alcanzado) | 'failed'. Nunca lanza. El registro no guarda la dirección. */
 function sendMail_(cfg, sub, kind, msg) {
   var result;
   if (!mailAllowed_(cfg, sub.email)) result = 'suppressed';
   else {
     try {
-      takeDailySend_(cfg);
-      if (cfg.transport === 'zeptomail') zeptoSend_(cfg, sub, msg);
+      if (!takeDailySend_(cfg)) throw new Error('paused');
+      if (cfg.transport === 'brevo') brevoSend_(cfg, sub, msg);
       else {
         if (MailApp.getRemainingDailyQuota() < 1) throw new Error('quota');
         var m = { to: sub.email, subject: msg.subject, body: msg.body, htmlBody: msg.html, name: cfg.senderName };
@@ -340,7 +339,7 @@ function sendMail_(cfg, sub, kind, msg) {
         MailApp.sendEmail(m);
       }
       result = 'sent';
-    } catch (err) { result = 'failed'; }
+    } catch (err) { result = err && err.message === 'paused' ? 'paused' : 'failed'; }
   }
   try { sheet_(cfg, 'mail').appendRow([nowIso_(), sub.id, kind, result].map(cell_)); } catch (e) { /* registro auxiliar */ }
   return result;
@@ -352,24 +351,23 @@ function takeDailySend_(cfg) {
   var today = day_(cfg, Date.now());
   var parts = String(props.getProperty('MAIL_DAY_COUNT') || '').split(':');
   var n = parts[0] === today ? Number(parts[1] || 0) : 0;
-  if (n >= cfg.maxMailsDayTotal) throw new Error('daily_cap');
+  if (n >= cfg.maxMailsDayTotal) return false;
   props.setProperty('MAIL_DAY_COUNT', today + ':' + (n + 1));
+  return true;
 }
 
 /**
- * Envía un correo con la API de ZeptoMail (Zoho). Sin seguimiento de aperturas ni de clics: la política de privacidad
- * promete que no hay píxeles. Lanza si ZeptoMail no lo acepta; nunca registra el token ni la dirección.
+ * Envía un correo con la API transaccional de Brevo. No guardamos ni usamos sus estadísticas de aperturas o clics.
+ * Lanza si Brevo no lo acepta (clave, IP bloqueada, cuenta sin aprobar, límite): el correo cuenta como fallido.
  */
-function zeptoSend_(cfg, sub, msg) {
-  var mail = { from: { address: cfg.senderAddress, name: cfg.senderName },
-    to: [{ email_address: { address: sub.email } }],
-    subject: msg.subject, htmlbody: msg.html, textbody: msg.body, track_opens: false, track_clicks: false };
-  if (cfg.replyTo) mail.reply_to = [{ address: cfg.replyTo }];
-  var r = UrlFetchApp.fetch(cfg.zepto.apiUrl + '/v1.1/email', { method: 'post', contentType: 'application/json', muteHttpExceptions: true,
-    followRedirects: false, headers: { Accept: 'application/json', Authorization: 'Zoho-enczapikey ' + cfg.zepto.token },
-    payload: JSON.stringify(mail) });
+function brevoSend_(cfg, sub, msg) {
+  var mail = { sender: { email: cfg.senderAddress, name: cfg.senderName }, to: [{ email: sub.email }],
+    subject: msg.subject, htmlContent: msg.html, textContent: msg.body, tags: ['trampa'] };
+  if (cfg.replyTo) mail.replyTo = { email: cfg.replyTo };
+  var r = UrlFetchApp.fetch(BREVO_SEND_URL, { method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+    followRedirects: false, headers: { accept: 'application/json', 'api-key': cfg.brevoKey }, payload: JSON.stringify(mail) });
   var code = r.getResponseCode();
-  if (code !== 200 && code !== 201) throw new Error('zeptomail_' + code);
+  if (code !== 201 && code !== 200) throw new Error('brevo_' + code);
 }
 
 function esc_(s) {
@@ -593,11 +591,11 @@ function requestGuide_(cfg, raw) {
 
     if (token) {
       var res = sendMail_(cfg, sub, 'verification', verificationMail_(cfg, sub, token));
-      if (res !== 'failed') { noteMail_(cfg, sub); writeSub_(cfg, sub); }
+      if (res === 'sent' || res === 'suppressed') { noteMail_(cfg, sub); writeSub_(cfg, sub); }
       else {
         logEvent_(cfg, 'verification_failed', req.utm);
         cache.put('req:' + req.requestId, fp, 21600);
-        return { ok: false, error: 'mail_failed' };
+        return { ok: false, error: res === 'paused' ? 'daily_limit' : 'mail_failed' };
       }
     }
     // Misma respuesta exista o no la dirección, y también si se ha frenado un reenvío: no revela quién está apuntado.
@@ -638,7 +636,7 @@ function activateEarlyReader_(cfg, sub, version, via, basis) {
   }
   if (!sub.welcome_sent_at) {
     var r = sendMail_(cfg, sub, 'welcome', welcomeMail_(cfg, sub));
-    if (r !== 'failed') sub.welcome_sent_at = nowIso_();
+    if (r === 'sent' || r === 'suppressed') sub.welcome_sent_at = nowIso_();
   }
 }
 
@@ -670,7 +668,7 @@ function confirm_(cfg, raw) {
         if (r === 'sent') {
           if (!sub.guide_delivered_at) sub.guide_delivered_at = nowIso_();
           logEvent_(cfg, 'guide_delivered', utmOf_(sub));
-        } else if (r === 'failed') logEvent_(cfg, 'guide_delivery_failed', utmOf_(sub));
+        } else if (r === 'failed' || r === 'paused') logEvent_(cfg, 'guide_delivery_failed', utmOf_(sub));
       } else delivered = 'pending_guide';
       sub.confirm_hash = 'used:' + stored;
     }
@@ -818,9 +816,11 @@ function verificarConfiguracion() {
     out.allowlistDomains = cfg.allowlist.filter(function (a) { return a.charAt(0) === '@'; }).length;
     out.files = fileList_(cfg);
     out.siteUrl = cfg.siteUrl;
-    out.sender = cfg.transport === 'zeptomail' ? cfg.senderAddress : 'cuenta de Google del script';
-    out.mailApi = cfg.transport === 'zeptomail' ? cfg.zepto.apiUrl : 'MailApp';
-    out.mailToken = cfg.transport === 'zeptomail' ? (cfg.zepto.token ? 'present' : 'missing') : 'n/a';
+    out.sender = cfg.transport === 'brevo' ? cfg.senderAddress : 'cuenta de Google del script';
+    out.mailApi = cfg.transport === 'brevo' ? BREVO_SEND_URL : 'MailApp';
+    out.mailKey = cfg.transport === 'brevo' ? (cfg.brevoKey ? 'present' : 'missing') : 'n/a';
+    var sentToday = String(PropertiesService.getScriptProperties().getProperty('MAIL_DAY_COUNT') || '').split(':');
+    out.mailsToday = sentToday[0] === day_(cfg, Date.now()) ? Number(sentToday[1] || 0) : 0;
     out.replyTo = cfg.replyTo ? 'set' : 'not set';
     out.maxMailsPerDay = cfg.maxMailsDayTotal;
     out.trigger = ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'mantenimiento'; });
@@ -844,7 +844,7 @@ function enviarPruebaA(email) {
   if (cfg.mailMode === 'off') return 'refused: MAIL_MODE=off';
   var msg = { subject: 'Prueba de envío · La Trampa del Streaming', body: 'Correo de prueba del piloto. No hace falta responder.',
     html: htmlMail_(['Correo de prueba del piloto. No hace falta responder.'], null, ['Luis Guinea']) };
-  try { takeDailySend_(cfg); if (cfg.transport === 'zeptomail') zeptoSend_(cfg, { email: to }, msg); else MailApp.sendEmail({ to: to, subject: msg.subject, body: msg.body, htmlBody: msg.html, name: cfg.senderName }); return 'sent'; }
+  try { if (!takeDailySend_(cfg)) return 'refused: daily cap reached'; if (cfg.transport === 'brevo') brevoSend_(cfg, { email: to }, msg); else MailApp.sendEmail({ to: to, subject: msg.subject, body: msg.body, htmlBody: msg.html, name: cfg.senderName }); return 'sent'; }
   catch (e) { return 'error: ' + e.message; }
 }
 

@@ -106,10 +106,11 @@ format and publisher decision exist.
   Restricted) or one person's access (erasure). It does **not** stop a reader from forwarding the PDF or the Drive
   link they received; a Drive link stays valid until the file's sharing is changed or the file is replaced. The files
   are therefore **unlisted, not private** once shared by link.
-- **Mission 010.** Mail through ZeptoMail (Zoho) from `luisguinea@moctezumamusic.com`, tracking off, send-only key in
-  Script Properties; manifest scopes `spreadsheets`, `script.scriptapp`, `script.external_request` (no Gmail/MailApp,
-  no Drive). Fail-closed pilot gate `REGISTRATION=pilot`. Global daily send cap. Local pilot server
-  `tools/trampa_pilot_server.js` (loopback only, allowlisted files only).
+- **Mission 010.** Mail through Brevo's transactional API on the permanently free plan (author: €0, no trials),
+  from `luisguinea@moctezumamusic.com`; Brevo is only the delivery pipe (contacts, consent and analytics stay in the
+  Sheet); key in Script Properties; sending pauses at 280/day (`daily_limit`). Manifest scopes `spreadsheets`,
+  `script.scriptapp`, `script.external_request` (no Gmail/MailApp, no Drive). Fail-closed pilot gate
+  `REGISTRATION=pilot`. Local pilot server `tools/trampa_pilot_server.js` (loopback only, allowlisted files only).
 - **Rights gate.** `tools/trampa_content.RIGHTS_PENDING` lists the open image-rights items; a published build fails
   while it is not empty.
 - **Analytics.** Server events added: `verification_failed`, `guide_delivery_failed`, the four `download_*`. The

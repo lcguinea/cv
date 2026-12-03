@@ -7,7 +7,7 @@ public). The complete runbook with owners, verification and rollback for every s
 
 Components:
 - static pages: GitHub Pages, branch `main`, gate `tools/trampa_content.py`;
-- funnel backend: Apps Script web app + private Sheet, `apps-script-trampa/`; mail through ZeptoMail (Zoho) from
+- funnel backend: Apps Script web app + private Sheet, `apps-script-trampa/`; mail through Brevo Free (delivery only, €0, paused at 280/day) from
   `luisguinea@moctezumamusic.com`;
 - four documents: a Drive folder kept Restricted, each file shared «Anyone with the link» (unlisted, **not private**:
   a leaked link works until the file is set back to Restricted or replaced);
@@ -19,12 +19,12 @@ Components:
 - **Image rights:** cleared (decision D67); `RIGHTS_PENDING = ()` with `RIGHTS_CLEARANCE` recording how.
 - **Legal:** the privacy page is the final proposed text v3; its `data-draft` notice is removed when the author approves it.
 
-## 1. Sender and DNS (moctezumamusic.com, GoDaddy; Zoho)
-- ZeptoMail account under the existing Zoho organisation; Mail Agent with domain `moctezumamusic.com`.
-- ZeptoMail shows two records to add: a DKIM **TXT** and a bounce **CNAME**. Add exactly those. SPF is not required by
-  ZeptoMail; keep the existing SPF unchanged. Add DMARC `p=none` (exact values in the approval document §E).
-- Verify ⛔: the agent shows the domain «Verified»; `dig +short TXT _dmarc.moctezumamusic.com`; a test mail shows
-  SPF/DKIM/DMARC = PASS in «Show original».
+## 1. Sender and DNS (moctezumamusic.com, GoDaddy; Brevo Free)
+- Brevo Free account (no card). Senders › add `luisguinea@moctezumamusic.com` (code arrives in the Zoho mailbox).
+- Domains › authenticate `moctezumamusic.com`: add exactly the records Brevo shows (`brevo-code` TXT, DKIM) and DMARC
+  `p=none` (approval document §E). MX and Zoho DKIM unchanged; SPF only if Brevo's page asks for it.
+- Security › Authorized IPs: «Block unknown IP addresses» **off**.
+- Verify ⛔: Brevo shows the domain «Authenticated»; a test mail shows SPF/DKIM/DMARC = PASS in «Show original».
 
 ## 2. Files (author)
 1. The four files are already in the dedicated Drive folder (hash-verified, not shared).
@@ -39,7 +39,7 @@ Components:
    - `HMAC_SECRET` (`openssl rand -hex 32`);
    - `FILE_A4_ID`, `FILE_MOVIL_ID`, `FILE_IMPRIMIR_ID`, `FILE_RELLENABLE_ID`;
    - `REGISTRATION=pilot`, `MAIL_MODE=allowlist` and `MAIL_ALLOWLIST=<own test addresses>`;
-   - `SENDER_ADDRESS`, `ZEPTOMAIL_TOKEN`; optional `REPLY_TO`.
+   - `SENDER_ADDRESS`, `BREVO_API_KEY`; optional `REPLY_TO`.
 4. Run `configurar()`, then `verificarConfiguracion()` (`ok: true`, no problems) and `enviarPruebaA('<test address>')`.
 5. Deploy the web app (Execute as: Me · Access: Anyone).
 6. Probe ⛔:
@@ -98,7 +98,8 @@ Only after that, publish the campaign posts. Instagram automation follows its ow
 |---|---|---|---|
 | Wrong or excessive mail | Script Property `MAIL_MODE=off` | All mail stops; requests still recorded | < 1 min |
 | Registration must close | `REGISTRATION=pilot` (and empty `MAIL_ALLOWLIST`) | Every new request gets `pilot_closed`; nothing stored | < 1 min |
-| ZeptoMail key leaked | Delete the token in the Mail Agent, generate a new one, update `ZEPTOMAIL_TOKEN` | Old key dead at once | < 5 min |
+| Brevo key leaked | Brevo › SMTP & API › delete the key, create a new one, update `BREVO_API_KEY` | Old key dead at once | < 5 min |
+| Free allowance reached | Nothing to do: sending pauses at `MAX_MAILS_PER_DAY` and resumes the next day | Form says «vuelve mañana» | — |
 | Backend misbehaving | Archive the web-app deployment | The form shows its connection-error message; pages stay up | < 2 min |
 | One document wrong | Empty its `FILE_*_ID` | That document disappears from the page and mails | < 1 min |
 | Documents must be withdrawn | Drive: set each file to «Restricted» | Every handed-out link stops working | < 1 min |

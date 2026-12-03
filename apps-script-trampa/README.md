@@ -2,9 +2,9 @@
 
 Backend of `/la-trampa-del-streaming/`. A **separate** Apps Script project from `apps-script/` (bookings and class
 billing): a failure or deployment here cannot touch them. Not published with the site (`tools/build_site.py` only
-copies its allowlist). Verified only with in-memory fakes (`tests/support/trampa_env.js`, 33 scenarios, including a fake
-ZeptoMail API) and with the real pages in headless Chromium against `tools/trampa_dev_server.js`. **Not yet deployed or
-tested against Google or Zoho.**
+copies its allowlist). Verified only with in-memory fakes (`tests/support/trampa_env.js`, 34 scenarios, including a fake
+Brevo API) and with the real pages in headless Chromium against `tools/trampa_dev_server.js`. **Not yet deployed or
+tested against Google or Brevo.**
 
 **Pilot first.** `REGISTRATION` defaults to `pilot`: only the exact addresses in `MAIL_ALLOWLIST` can request the
 guide; every other address gets `pilot_closed` and leaves no row, no consent record and no mail (only an anonymous
@@ -64,16 +64,15 @@ Every user string is written as text (leading apostrophe): no formula injection,
 | `REGISTRATION` | `pilot` (default when absent: only exact `MAIL_ALLOWLIST` addresses may register) · `open` only after the public launch is authorised |
 | `MAIL_MODE` | `allowlist` while testing; `live` only after approval (`off` stops all mail) |
 | `MAIL_ALLOWLIST` | your own test addresses, comma separated. A `@domain` entry lets mail through but never authorises a pilot registration |
-| `MAIL_TRANSPORT` | `zeptomail` (default) · `mailapp` (fallback: sends from the Google account; needs `script.send_mail` added to the manifest) |
-| `SENDER_ADDRESS` | `luisguinea@moctezumamusic.com` (must belong to the domain verified in ZeptoMail) |
-| `ZEPTOMAIL_TOKEN` | the Mail Agent's «Send Mail» token (ZeptoMail › Mail Agent › SMTP/API › API). **Secret: only here.** With or without the `Zoho-enczapikey ` prefix |
-| `ZEPTOMAIL_API_URL` | default `https://cpaas.zoho.com` (US data centre, where the moctezumamusic.com Zoho organisation is). Only `cpaas.zoho.*` / `api.zeptomail.*` hosts are accepted |
-| `REPLY_TO` | optional reply address (default: replies go to `SENDER_ADDRESS`) |
-| `MAX_MAILS_PER_DAY` | global cap on sends per day (default 150). The request beyond it fails as `mail_failed` |
+| `MAIL_TRANSPORT` | `brevo` (default) · `mailapp` (fallback: sends from the Google account; needs `script.send_mail` added to the manifest) |
+| `SENDER_ADDRESS` | `luisguinea@moctezumamusic.com` (sender verified and domain authenticated in Brevo) |
+| `BREVO_API_KEY` | Brevo › SMTP & API › API keys › a key named «trampa-apps-script» (`xkeysib-…`). **Secret: only here.** An SMTP key (`xsmtpsib-…`) is refused |
+| `REPLY_TO` | optional reply address (default: replies go to `SENDER_ADDRESS`, the Zoho mailbox) |
+| `MAX_MAILS_PER_DAY` | global cap on sends per day, default 280 (Brevo Free allows 300). At the cap sending **pauses** until the next day: the form answers `daily_limit`; nothing is ever paid |
 | optional | `CONFIRM_HOURS` 48 · `ACCESS_DAYS` 365 (validity of the personal download link from the last confirmation; 0 = no expiry; asking again renews it) · `MAX_DOWNLOADS_PER_HOUR` 20 (per reader) · `MAX_MAILS_PER_ADDRESS_DAY` 3 · `MIN_MINUTES_BETWEEN_MAILS` 2 · `MAX_REQUESTS_PER_HOUR` 120 · `MAX_EVENTS_PER_HOUR` 3000 · `PENDING_RETENTION_DAYS` 30 |
 
 5. Run `configurar()` once from the editor and accept the permissions (Sheets, triggers, connect to an external
-   service: the ZeptoMail API). Then run `verificarConfiguracion()`: it reports every setting as present/valid without
+   service: the Brevo API). Then run `verificarConfiguracion()`: it reports every setting as present/valid without
    showing any secret or address. `enviarPruebaA('<pilot address>')` sends one test mail, only to an exact allowlisted
    address. It creates
    the sheets and a daily `mantenimiento()` trigger (04:00 Madrid: purges unconfirmed requests after 30 days and
@@ -82,11 +81,13 @@ Every user string is written as text (leading apostrophe): no formula injection,
 7. Put that URL in `<meta name="trampa-api" content="…">` of the three pages that have it (landing, `guia/`, `baja/`).
 8. Test with your own addresses in `allowlist` mode (see `docs/la-trampa-del-streaming/ACTIVACION.md`).
 
-Mail is sent through **ZeptoMail** (Zoho's transactional email API), from `SENDER_ADDRESS`, display name «Luis
-Guinea», HTML + plain text, **open and click tracking explicitly off**. Zoho Mail's own usage policy forbids automated
-and transactional mail from a mailbox, so the mailbox API is not used; the mailbox `luisguinea@moctezumamusic.com`
-only receives the replies. ZeptoMail does not allow newsletters either: news to early readers needs a separate,
-approved tool (see `exportarLectores()`). ZeptoMail's error `LE_101` (credits expired) surfaces as `mail_failed`.
+Mail is sent through **Brevo's transactional API on the permanently free plan** (300 mails/day, no card), from
+`SENDER_ADDRESS`, display name «Luis Guinea», HTML + plain text. Brevo is only the delivery pipe: contacts, consent,
+unsubscribes, templates and analytics stay in this project's Sheet; no contact list is uploaded to Brevo. On the free
+plan Brevo records opens and clicks itself (it cannot be switched off below Enterprise); the project never reads or
+uses that data, and the privacy page says so. Keep Brevo › Security › «Block unknown IP addresses» **off**: Apps Script
+calls from changing Google IPs. Zoho Mail stays the mailbox for replies only: its usage policy forbids automated mail.
+Newsletters are outside this backend (Email 04 is never sent).
 
 ## Owner functions
 

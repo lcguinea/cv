@@ -1,5 +1,5 @@
 // Runs apps-script-trampa/Code.gs in a Node vm with in-memory fakes of the Google services it uses:
-// PropertiesService, CacheService, LockService, Utilities, SpreadsheetApp, MailApp, UrlFetchApp (a fake ZeptoMail email
+// PropertiesService, CacheService, LockService, Utilities, SpreadsheetApp, MailApp, UrlFetchApp (a fake Brevo transactional
 // API), ContentService and ScriptApp.
 // Shared by tests/support/trampa_scenarios.js and tools/trampa_dev_server.js. No network, no account, no secrets.
 // Fakes follow the documented behaviour the code depends on: a leading apostrophe stores a cell as text and is not
@@ -22,28 +22,28 @@ function makeEnv(opts = {}) {
       SHEET_ID: 'sheet-trampa', HMAC_SECRET: 'f'.repeat(16) + crypto.randomBytes(24).toString('hex'),
       FILE_A4_ID: 'FAKE-A4-ID-000000000000000', FILE_MOVIL_ID: 'FAKE-MOVIL-ID-0000000000000',
       FILE_IMPRIMIR_ID: 'FAKE-IMPRIMIR-ID-0000000000', FILE_RELLENABLE_ID: 'FAKE-RELLENABLE-ID-00000000', MAIL_MODE: 'live',
-      REGISTRATION: 'open', SENDER_ADDRESS: 'remitente@example.test', ZEPTOMAIL_TOKEN: 'Zoho-enczapikey fake-agent-key-0123456789abcdef',
+      REGISTRATION: 'open', SENDER_ADDRESS: 'remitente@example.test', BREVO_API_KEY: 'xkeysib-fakekey0123456789abcdef0123456789-FAKE',
     }, opts.props),
     book: {}, mails: [], cache: {}, lockHeld: false, mailError: null, mailQuota: 100, sheetError: null, triggers: [],
-    fetches: [], zeptoCreditsExpired: false,
-    // The agent key ZeptoMail actually issued (independent of what the script is configured with).
-    zeptoIssuedKey: 'fake-agent-key-0123456789abcdef',
+    fetches: [], brevoDailyLimitReached: false,
+    // The key Brevo actually issued (independent of what the script is configured with).
+    brevoIssuedKey: 'xkeysib-fakekey0123456789abcdef0123456789-FAKE',
   };
-  // Fake ZeptoMail (Zoho CPaaS) email API: accepts only the configured agent key and a sender on the verified domain,
-  // records the mail like a mailbox would, and answers the documented error shapes (invalid key, credits expired).
+  // Fake Brevo transactional API: accepts only the issued API key and a sender on the authenticated domain, records the
+  // mail like a mailbox would, and answers the documented failure shapes (unauthorised key or IP, daily limit).
   const fetchApi = {
     fetch: (url, o) => {
-      env.fetches.push({ url, method: o.method, auth: o.headers && o.headers.Authorization ? 'present' : 'absent' });
+      env.fetches.push({ url, method: o.method, auth: o.headers && o.headers['api-key'] ? 'present' : 'absent' });
       const resp = (code, body) => ({ getResponseCode: () => code, getContentText: () => JSON.stringify(body) });
-      if (url !== 'https://cpaas.zoho.com/v1.1/email') return resp(404, {});
-      if (o.headers.Authorization !== 'Zoho-enczapikey ' + env.zeptoIssuedKey) return resp(401, { error: { code: 'TM_3601', sub_code: 'SERR_157' } });
-      if (env.zeptoCreditsExpired) return resp(400, { error: { code: 'TM_5001', sub_code: 'LE_101', message: 'Credits expired' } });
-      if (env.mailError) return resp(500, { error: { message: env.mailError } });
+      if (url !== 'https://api.brevo.com/v3/smtp/email') return resp(404, {});
+      if (o.headers['api-key'] !== env.brevoIssuedKey) return resp(401, { code: 'unauthorized', message: 'Key not found' });
+      if (env.brevoDailyLimitReached) return resp(402, { code: 'not_enough_credits', message: 'Daily sending limit reached' });
+      if (env.mailError) return resp(500, { code: 'internal_error', message: env.mailError });
       const m = JSON.parse(o.payload);
-      if (!m.from || !/@example\.test$/.test(m.from.address) || !m.subject || !m.htmlbody) return resp(400, { error: { code: 'TM_3201' } });
-      env.mails.push({ to: m.to[0].email_address.address, from: m.from.address, fromName: m.from.name, replyTo: m.reply_to ? m.reply_to[0].address : '',
-        subject: m.subject, htmlBody: m.htmlbody, body: m.textbody, trackOpens: m.track_opens, trackClicks: m.track_clicks, transport: 'zeptomail' });
-      return resp(200, { data: [{ code: 'EM_104', additional_info: [], message: 'OK' }], message: 'OK', request_id: 'req-fake' });
+      if (!m.sender || !/@example\.test$/.test(m.sender.email) || !m.subject || !m.htmlContent) return resp(400, { code: 'invalid_parameter' });
+      env.mails.push({ to: m.to[0].email, from: m.sender.email, fromName: m.sender.name, replyTo: m.replyTo ? m.replyTo.email : '',
+        subject: m.subject, htmlBody: m.htmlContent, body: m.textContent, tags: m.tags, transport: 'brevo' });
+      return resp(201, { messageId: '<fake.' + env.mails.length + '@smtp-relay.mailin.fr>' });
     },
   };
   const sheetApi = (name) => ({
