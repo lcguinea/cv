@@ -394,7 +394,8 @@ function brevoSend_(cfg, sub, msg) {
   var mail = { sender: { email: cfg.senderAddress, name: cfg.senderName },
     to: [{ email: sub.email, contactPixelTrackingConsent: false, removeTrackingPixel: true }],
     subject: msg.subject, htmlContent: msg.html, textContent: msg.body, tags: ['trampa'] };
-  if (cfg.replyTo) mail.replyTo = { email: cfg.replyTo };
+  // Brevo no guarda reply-to por remitente: se manda en cada llamada (por defecto, el propio remitente).
+  mail.replyTo = { email: cfg.replyTo || cfg.senderAddress, name: cfg.senderName };
   var r = UrlFetchApp.fetch(BREVO_SEND_URL, { method: 'post', contentType: 'application/json', muteHttpExceptions: true,
     followRedirects: false, headers: { accept: 'application/json', 'api-key': cfg.brevoKey }, payload: JSON.stringify(mail) });
   var code = r.getResponseCode();

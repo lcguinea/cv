@@ -360,6 +360,7 @@ const scenarios = {
     env.post({ op: 'confirm', token: flowToConfirm(env, 'zoe@example.test', { earlyReader: true, consentVersion: V }) });
     assert.strictEqual(env.mails.length, 3);
     assert.ok(env.mails.every((m) => m.trackingConsent === false && m.removePixel === true));
+    assert.ok(env.mails.every((m) => m.replyTo && m.replyTo.email === m.from && m.replyTo.name === 'Luis Guinea'), 'replyTo on every Brevo call');
   },
 
   configuration_report_reveals_no_secrets() {
