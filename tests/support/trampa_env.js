@@ -41,7 +41,7 @@ function makeEnv(opts = {}) {
       if (env.mailError) return resp(500, { code: 'internal_error', message: env.mailError });
       const m = JSON.parse(o.payload);
       if (!m.sender || !/@example\.test$/.test(m.sender.email) || !m.subject || !m.htmlContent) return resp(400, { code: 'invalid_parameter' });
-      env.mails.push({ to: m.to[0].email, trackingConsent: m.to[0].contactPixelTrackingConsent, replyTo: m.replyTo, removePixel: m.to[0].removeTrackingPixel, from: m.sender.email, fromName: m.sender.name, replyTo: m.replyTo ? m.replyTo.email : '',
+      env.mails.push({ to: m.to[0].email, trackingConsent: m.to[0].contactPixelTrackingConsent, replyToName: m.replyTo ? m.replyTo.name : undefined, removePixel: m.to[0].removeTrackingPixel, from: m.sender.email, fromName: m.sender.name, replyTo: m.replyTo ? m.replyTo.email : '',
         subject: m.subject, htmlBody: m.htmlContent, body: m.textContent, tags: m.tags, transport: 'brevo' });
       return resp(201, { messageId: '<fake.' + env.mails.length + '@smtp-relay.mailin.fr>' });
     },
