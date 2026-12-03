@@ -25,7 +25,9 @@ function makeEnv(opts = {}) {
       REGISTRATION: 'open', SENDER_ADDRESS: 'remitente@example.test', BREVO_API_KEY: 'xkeysib-fakekey0123456789abcdef0123456789-FAKE',
     }, opts.props),
     book: {}, mails: [], cache: {}, lockHeld: false, mailError: null, mailQuota: 100, sheetError: null, triggers: [],
-    fetches: [], brevoDailyLimitReached: false,
+    fetches: [], brevoDailyLimitReached: false, logs: [], onMail: null,
+    // Brevo's transactional blocklist (GET /v3/smtp/blockedContacts): {email, reason: {code}, blockedAt}.
+    brevoBlocked: [], brevoBlockedStatus: 200,
     // The key Brevo actually issued (independent of what the script is configured with).
     brevoIssuedKey: 'xkeysib-fakekey0123456789abcdef0123456789-FAKE',
   };
@@ -35,6 +37,13 @@ function makeEnv(opts = {}) {
     fetch: (url, o) => {
       env.fetches.push({ url, method: o.method, auth: o.headers && o.headers['api-key'] ? 'present' : 'absent' });
       const resp = (code, body) => ({ getResponseCode: () => code, getContentText: () => JSON.stringify(body) });
+      if (url.startsWith('https://api.brevo.com/v3/smtp/blockedContacts')) {
+        if (o.headers['api-key'] !== env.brevoIssuedKey) return resp(401, { code: 'unauthorized', message: 'Key not found' });
+        if (o.method !== 'get') return resp(405, {});
+        if (env.brevoBlockedStatus !== 200) return resp(env.brevoBlockedStatus, { code: 'internal_error' });
+        const q = new URL(url).searchParams; const off = Number(q.get('offset') || 0); const lim = Number(q.get('limit') || 50);
+        return resp(200, { contacts: env.brevoBlocked.slice(off, off + lim), count: env.brevoBlocked.length });
+      }
       if (url !== 'https://api.brevo.com/v3/smtp/email') return resp(404, {});
       if (o.headers['api-key'] !== env.brevoIssuedKey) return resp(401, { code: 'unauthorized', message: 'Key not found' });
       if (env.brevoDailyLimitReached) return resp(402, { code: 'not_enough_credits', message: 'Daily sending limit reached' });
@@ -43,6 +52,7 @@ function makeEnv(opts = {}) {
       if (!m.sender || !/@example\.test$/.test(m.sender.email) || !m.subject || !m.htmlContent) return resp(400, { code: 'invalid_parameter' });
       env.mails.push({ to: m.to[0].email, trackingConsent: m.to[0].contactPixelTrackingConsent, replyToName: m.replyTo ? m.replyTo.name : undefined, removePixel: m.to[0].removeTrackingPixel, from: m.sender.email, fromName: m.sender.name, replyTo: m.replyTo ? m.replyTo.email : '',
         subject: m.subject, htmlBody: m.htmlContent, body: m.textContent, tags: m.tags, transport: 'brevo' });
+      if (env.onMail) env.onMail(env.mails[env.mails.length - 1]);
       return resp(201, { messageId: '<fake.' + env.mails.length + '@smtp-relay.mailin.fr>' });
     },
   };
@@ -73,6 +83,7 @@ function makeEnv(opts = {}) {
     static now() { return env.now; }
   };
   const ctx = {
+    console: { error: (m) => env.logs.push(String(m)), log: (m) => env.logs.push(String(m)), warn: (m) => env.logs.push(String(m)) },
     Date: FakeDate, JSON, Math, Number, String, Object, Array, Boolean, isFinite, Error, RegExp, encodeURIComponent,
     PropertiesService: { getScriptProperties: () => propsApi },
     CacheService: { getScriptCache: () => cacheApi },

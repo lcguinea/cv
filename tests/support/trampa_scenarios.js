@@ -577,6 +577,108 @@ const scenarios = {
     assert.deepStrictEqual(r.files, []);
     assert.deepStrictEqual(env.post({ op: 'access', token: r.accessToken }), { ok: false, error: 'guide_unavailable' });
   },
+  // M014 F-1: the mail went out but the bookkeeping after it failed (a passing Sheets error). The reader must not see an
+  // error, the failure is logged without personal data, and a retry of the same request sends nothing.
+  success_after_send_is_never_reported_as_failure() {
+    const env = makeEnv();
+    const body = req('tras@example.test');
+    env.onMail = () => { env.sheetError = 'Service Spreadsheets failed while accessing document with id 1ySMrLE1tFAKEidFAKEidFAKEid0000-Ljv6JY.'; };
+    assert.deepStrictEqual(env.post(body), { ok: true, status: 'check_email' }, 'mail sent: success, not unavailable');
+    env.onMail = null; env.sheetError = null;
+    assert.strictEqual(env.mails.length, 1);
+    assert.ok(env.logs.some((l) => /"stage":"after_send"/.test(l)), 'the failure is logged');
+    const all = env.logs.join('\n');
+    assert.ok(!/tras@example\.test/.test(all) && !/FAKEid/.test(all) && !/[0-9a-f]{32}/.test(all), 'log carries no address, id or token');
+    // The browser retries the same request (same requestId): no second mail.
+    assert.deepStrictEqual(env.post(body), { ok: true, status: 'check_email' });
+    env.newExecution().post(body);
+    assert.strictEqual(env.mails.length, 1, 'no duplicate after a lost or failed response');
+    // A single passing failure is retried, so the per-address guard is stored.
+    const once = makeEnv();
+    let fails = 1;
+    once.onMail = () => { once.sheetError = 'Service timed out: Spreadsheets'; };
+    const orig = once.ctx.writeSub_;
+    once.ctx.writeSub_ = function (cfg, sub) { if (once.sheetError && fails-- > 0) throw new Error(once.sheetError); once.sheetError = null; return orig(cfg, sub); };
+    assert.deepStrictEqual(once.post(req('una@example.test')), { ok: true, status: 'check_email' });
+    assert.ok(once.table('Suscriptores')[0].last_mail_at, 'the retried write stored last_mail_at');
+  },
+
+  confirm_link_never_sends_the_guide_twice() {
+    const env = makeEnv();
+    const tok = flowToConfirm(env, 'dos@example.test', { earlyReader: true, consentVersion: V });
+    env.onMail = (m) => { if (/guía/.test(m.subject) || /lectores/.test(m.subject)) env.sheetError = 'Service Spreadsheets failed'; };
+    const r = env.post({ op: 'confirm', token: tok });
+    env.onMail = null; env.sheetError = null;
+    assert.strictEqual(r.ok, true, 'guide mail sent: the page shows the guide, not an error');
+    const sent = env.mails.length;
+    // The row did not record the used link, but the reader opens it again: the page works and no mail is repeated.
+    const again = env.post({ op: 'confirm', token: tok });
+    assert.strictEqual(again.ok, true); assert.strictEqual(again.guideMail, 'already');
+    // The welcome had not gone out (its consent record could not be saved, so the subscription did not happen); it may
+    // now, once. The guide never goes twice, and further opens send nothing.
+    env.post({ op: 'confirm', token: tok });
+    const kinds = env.mails.map((m) => (/guía/.test(m.subject) && !/Confirma/.test(m.subject) ? 'guide' : /lectores/.test(m.subject) ? 'welcome' : 'other'));
+    assert.strictEqual(kinds.filter((k) => k === 'guide').length, 1, 'one guide mail');
+    assert.ok(kinds.filter((k) => k === 'welcome').length <= 1, 'at most one welcome');
+    assert.ok(env.mails.length <= sent + 1);
+    const consents = env.table('Consentimientos').filter((c) => c.action === 'early_reader_confirmed').length;
+    assert.strictEqual(consents, kinds.filter((k) => k === 'welcome').length, 'a welcome only with its consent record');
+  },
+
+  brevo_and_gmail_unsubscribes_are_respected() {
+    const env = makeEnv();
+    const early = flowToConfirm(env, 'baja@example.test', { earlyReader: true, consentVersion: V });
+    env.post({ op: 'confirm', token: early });
+    env.advance(5 * 60000);
+    const guide = flowToConfirm(env, 'rebote@example.test');
+    env.post({ op: 'confirm', token: guide });
+    assert.strictEqual(env.table('Suscriptores')[0].early_reader, 'yes');
+    // Gmail's one-click «Unsubscribe» (List-Unsubscribe, handled by Brevo) and a hard bounce; plus an unknown address.
+    env.brevoBlocked = [
+      { email: 'Baja@example.test', reason: { code: 'unsubscribedViaEmail', message: 'x' }, blockedAt: '2026-12-03T10:00:00Z', senderEmail: 'remitente@example.test' },
+      { email: 'rebote@example.test', reason: { code: 'hardBounce' }, blockedAt: '2026-12-03T10:01:00Z' },
+      { email: 'desconocida@example.test', reason: { code: 'contactFlaggedAsSpam' }, blockedAt: '2026-12-03T10:02:00Z' },
+    ];
+    const res = JSON.parse(env.ctx.sincronizarBajasBrevo());
+    assert.deepStrictEqual(res, { ok: true, blockedAtBrevo: 3, updated: 2, withdrawn: 1 });
+    const [a, b] = env.table('Suscriptores');
+    assert.strictEqual(a.early_reader, 'withdrawn', 'unsubscribe withdraws marketing consent');
+    assert.strictEqual(a.delivery_blocked_reason, 'unsubscribedViaEmail');
+    assert.strictEqual(b.early_reader, 'no'); assert.strictEqual(b.delivery_blocked_reason, 'hardBounce', 'a bounce blocks delivery only');
+    assert.ok(!JSON.stringify(env.book).includes('desconocida'), 'addresses we do not hold are not stored');
+    const actions = env.table('Consentimientos').map((c) => c.action + ':' + c.via);
+    assert.ok(actions.includes('consent_withdrawn:brevo_unsubscribedViaEmail'));
+    assert.strictEqual(actions.filter((x) => x.startsWith('delivery_blocked')).length, 2);
+    // Idempotent: a second run changes nothing.
+    assert.deepStrictEqual(JSON.parse(env.ctx.sincronizarBajasBrevo()), { ok: true, blockedAtBrevo: 3, updated: 0, withdrawn: 0 });
+    // Never resubscribed: no mail of any kind, the page cannot re-activate, and nothing is ever written to Brevo.
+    const before = env.mails.length;
+    env.advance(10 * 60000);
+    assert.deepStrictEqual(env.post(req('baja@example.test', { earlyReader: true, consentVersion: V })), { ok: false, error: 'mail_failed' });
+    const access = env.post({ op: 'confirm', token: early });
+    assert.strictEqual(access.ok, true, 'the guide stays available on the page');
+    assert.deepStrictEqual(env.post({ op: 'early_reader', token: access.accessToken, consent: true, consentVersion: V }), { ok: false, error: 'mail_failed' });
+    assert.strictEqual(env.table('Suscriptores')[0].early_reader, 'withdrawn');
+    assert.strictEqual(env.mails.length, before, 'blocked recipients get no mail and use no quota');
+    assert.ok(env.fetches.filter((f) => /blockedContacts/.test(f.url)).every((f) => f.method === 'get'), 'read-only at Brevo');
+    // Even if Brevo later lifts the block, our flag stays until the owner decides.
+    env.brevoBlocked = [];
+    env.ctx.sincronizarBajasBrevo();
+    assert.ok(env.table('Suscriptores')[0].delivery_blocked_at);
+    // The export of early readers syncs first and refuses to run without Brevo.
+    env.brevoBlockedStatus = 503;
+    assert.throws(() => env.ctx.exportarLectores(), /brevo_blocked_503/);
+  },
+
+  unexpected_errors_are_logged_without_personal_data() {
+    const env = makeEnv();
+    env.sheetError = 'Exception for ana@example.test at https://docs.google.com/x 0123456789abcdef0123 xkeysib-secretvalue0123456789';
+    assert.deepStrictEqual(env.post(req('ana@example.test')), { ok: false, error: 'unavailable' });
+    const line = env.logs.join('\n');
+    assert.match(line, /"op":"request","stage":"handler"/);
+    for (const leak of ['ana@example.test', 'docs.google.com', '0123456789abcdef0123', 'xkeysib-secretvalue']) assert.ok(!line.includes(leak), leak);
+    assert.strictEqual(env.mails.length, 0, 'failure before sending: no mail, honest error');
+  },
 };
 
 const out = {};

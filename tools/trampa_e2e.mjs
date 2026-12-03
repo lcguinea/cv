@@ -332,6 +332,29 @@ ok('no_pii_in_events', !JSON.stringify(sheets.Eventos).includes('@') && !/Prueba
 ok('no_pii_in_report', !JSON.stringify(report).includes('@'));
 ok('no_address_in_mail_log', !JSON.stringify(sheets.Correos).includes('@'));
 
+// ---------- E2. Lost answers (Mission 014): Google's occasional 503 before or after the backend ran ----------
+for (const mode of ['before', 'after']) {
+  const addr = `reintento.${mode}@example.test`;
+  const ctx = await b.newContext(); const p = await ctx.newPage(); const ids = [];
+  let first = true;
+  await p.route('**/exec', async (route) => {
+    const body = route.request().postData() || '';
+    if (!body.includes('"op":"request"')) return route.continue();
+    ids.push(JSON.parse(body).requestId);
+    if (!first) return route.continue();
+    first = false;
+    if (mode === 'after') await route.fetch(); // the backend runs and sends; the answer never reaches the browser
+    return route.fulfill({ status: 503, contentType: 'text/html', body: '<!DOCTYPE html><title>Error</title>' });
+  });
+  await p.goto(`${O}/la-trampa-del-streaming/`, { waitUntil: 'load' });
+  await p.fill('#f-email', addr); await p.click('#f-submit');
+  await p.waitForSelector('#form-success:not([hidden])', { timeout: 20000 }).catch(() => {});
+  const n = (await getJ('/__dev/mails')).filter((m) => m.to === addr).length;
+  ok(`retry_after_503_${mode}_execution`, (await p.isVisible('#form-success')) && ids.length === 2 && new Set(ids).size === 1 && n === 1,
+    `success=${await p.isVisible('#form-success')} attempts=${ids.length} mails=${n}`);
+  await ctx.close();
+}
+
 // ---------- F. Security ----------
 ok('no_third_party_requests', external.size === 0, [...external].join(','));
 ok('no_js_errors', errors.length === 0, errors.join(' | '));

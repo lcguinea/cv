@@ -88,7 +88,8 @@ var SUB_COLS = ['id', 'email', 'name', 'status', 'created_at', 'updated_at', 'co
   'confirm_hash', 'confirm_expires', 'last_mail_at', 'mail_day', 'mail_day_count',
   'early_reader', 'early_reader_at', 'early_reader_version', 'welcome_sent_at',
   'guide_delivered_at', 'guide_first_access_at', 'guide_access_count', 'unsubscribed_at', 'erased_at',
-  'utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'access_renewed_at'];
+  'utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'access_renewed_at',
+  'delivery_blocked_at', 'delivery_blocked_reason'];
 var CONSENT_COLS = ['timestamp', 'subscriber_id', 'action', 'purpose', 'legal_basis', 'text_version', 'via'];
 var EVENT_COLS = ['date', 'event', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'];
 var MAIL_COLS = ['timestamp', 'subscriber_id', 'kind', 'result'];
@@ -112,6 +113,37 @@ var DEFAULTS = {
   PENDING_RETENTION_DAYS: '30',
   TIME_ZONE: 'Europe/Madrid'
 };
+
+// ---------- diagnóstico sin datos personales ----------
+
+/**
+ * Deja constancia de un fallo para el propietario (Apps Script › Ejecuciones / Cloud Logging): solo la operación, la
+ * etapa y la clase de error. El mensaje se recorta y se le quitan direcciones, enlaces, claves y valores hexadecimales
+ * (ids y tokens); nunca se registra el contenido de la petición. Nunca lanza.
+ */
+function logIssue_(op, stage, err) {
+  try {
+    var msg = String(err && err.message || '').replace(/https?:\/\/\S+/g, '[url]').replace(/[^\s@]+@[^\s@]+/g, '[email]')
+      .replace(/xkeysib-[A-Za-z0-9-]+/g, '[key]').replace(/[0-9a-f]{16,}/gi, '[hex]').replace(/[A-Za-z0-9_-]{20,}/g, '[id]').slice(0, 160);
+    console.error(JSON.stringify({ trampa: 'issue', op: String(op || '').slice(0, 20), stage: String(stage), error: String(err && err.name || 'Error').slice(0, 40), message: msg }));
+  } catch (e) { /* el diagnóstico nunca cambia la respuesta */ }
+}
+
+/**
+ * Registro que sigue a un correo YA enviado. Si falla (p. ej. un error pasajero de Sheets), se registra el fallo, se
+ * reintenta una vez y la respuesta sigue siendo la del envío: la persona no ve un error por algo que sí ocurrió.
+ * `fn` debe poder repetirse sin efectos dobles (escribir la fila de la persona, no añadir filas).
+ */
+function afterSend_(op, fn) {
+  try { fn(); } catch (e1) {
+    logIssue_(op, 'after_send', e1);
+    try { fn(); } catch (e2) { logIssue_(op, 'after_send_retry', e2); }
+  }
+}
+
+/** Marca de «este correo ya salió» que no depende de Sheets (6 h): un reintento del mismo enlace o petición no reenvía. */
+function markSent_(key) { try { CacheService.getScriptCache().put(key, '1', 21600); } catch (e) { logIssue_('mark', 'cache', e); } }
+function wasSent_(key) { try { return CacheService.getScriptCache().get(key) === '1'; } catch (e) { return false; } }
 
 // ---------- configuración ----------
 
@@ -307,7 +339,9 @@ function logConsent_(cfg, subId, action, purpose, basis, version, via) {
 /** Evento de embudo: una fila por evento, sin identificadores ni hora exacta (solo el día). */
 function logEvent_(cfg, name, utm) {
   var u = utm || cleanUtm_(null);
-  sheet_(cfg, 'events').appendRow([day_(cfg, Date.now()), name, u.source, u.medium, u.campaign, u.content, u.term].map(cell_));
+  // Contador agregado de embudo: si falla no debe tumbar la operación de la persona (ni hacer creer que no se envió nada).
+  try { sheet_(cfg, 'events').appendRow([day_(cfg, Date.now()), name, u.source, u.medium, u.campaign, u.content, u.term].map(cell_)); }
+  catch (e) { logIssue_('event', 'events_sheet', e); }
 }
 
 function utmOf_(sub) {
@@ -329,10 +363,12 @@ function mailAllowed_(cfg, to) {
   return cfg.allowlist.indexOf(to) !== -1 || cfg.allowlist.indexOf('@' + domain) !== -1;
 }
 
-/** Devuelve 'sent' | 'suppressed' (modo de pruebas) | 'paused' (tope diario alcanzado) | 'failed'. Nunca lanza. El registro no guarda la dirección. */
+/** Devuelve 'sent' | 'suppressed' (modo de pruebas) | 'blocked' (bloqueado en Brevo) | 'paused' (tope diario) | 'failed'. Nunca lanza. El registro no guarda la dirección. */
 function sendMail_(cfg, sub, kind, msg) {
   var result;
-  if (!mailAllowed_(cfg, sub.email)) result = 'suppressed';
+  // Destinatario bloqueado en Brevo (baja desde Gmail/Brevo, queja o rebote): no se intenta ni gasta cupo.
+  if (sub.delivery_blocked_at) result = 'blocked';
+  else if (!mailAllowed_(cfg, sub.email)) result = 'suppressed';
   else {
     try {
       if (!takeDailySend_(cfg)) throw new Error('paused');
@@ -516,6 +552,7 @@ function overLimit_(prefix, max) {
 function doGet() { return json_({ ok: true, service: 'la-trampa-del-streaming' }); }
 
 function doPost(e) {
+  var op = '';
   try {
     var contents = e && e.postData && e.postData.contents;
     if (typeof contents !== 'string' || !contents || contents.length > MAX_BODY_BYTES) return json_({ ok: false, error: 'invalid_request' });
@@ -525,8 +562,10 @@ function doPost(e) {
         !Object.prototype.hasOwnProperty.call(FIELDS, raw.op) || !onlyFields_(raw, FIELDS[raw.op])) {
       return json_({ ok: false, error: 'invalid_request' });
     }
+    op = raw.op;
     return json_(handle_(loadConfig_(), raw));
   } catch (err) {
+    if (!(err && err.message === 'not_configured')) logIssue_(op, 'handler', err);
     return json_({ ok: false, error: err && err.message === 'not_configured' ? 'not_configured' : 'unavailable' });
   }
 }
@@ -593,6 +632,12 @@ function requestGuide_(cfg, raw) {
   return withLock_(function () {
     if (cache.get('req:' + req.requestId)) return CHECK_EMAIL;
     var sub = findSub_(cfg, function (s) { return s.email === req.email && s.status !== 'erased'; });
+    // Bloqueado en Brevo (pidió no recibir correos): no se toca su ficha ni su enlace vigente, y no se le escribe.
+    if (sub && sub.delivery_blocked_at) {
+      logEvent_(cfg, 'verification_failed', req.utm);
+      cache.put('req:' + req.requestId, fp, 21600);
+      return { ok: false, error: 'mail_failed' };
+    }
     var isNew = !sub;
     if (isNew) {
       sub = { id: randomHex_(32), email: req.email, name: req.name, status: 'pending', created_at: nowIso_(), early_reader: 'no',
@@ -623,8 +668,13 @@ function requestGuide_(cfg, raw) {
 
     if (token) {
       var res = sendMail_(cfg, sub, 'verification', verificationMail_(cfg, sub, token));
-      if (res === 'sent' || res === 'suppressed') { noteMail_(cfg, sub); writeSub_(cfg, sub); }
-      else {
+      if (res === 'sent' || res === 'suppressed') {
+        // El correo ya salió: primero la marca que impide reenviarlo con el mismo requestId; luego el registro, que
+        // si falla no convierte la respuesta en un error (la persona sí tiene el correo).
+        cache.put('req:' + req.requestId, fp, 21600);
+        noteMail_(cfg, sub);
+        afterSend_('request', function () { writeSub_(cfg, sub); });
+      } else {
         logEvent_(cfg, 'verification_failed', req.utm);
         cache.put('req:' + req.requestId, fp, 21600);
         return { ok: false, error: res === 'paused' ? 'daily_limit' : 'mail_failed' };
@@ -656,20 +706,22 @@ function accessExpired_(cfg, sub) {
   return !isFinite(since) || Date.now() > since + cfg.accessDays * 86400000;
 }
 
+/** Devuelve true si ha enviado un correo (la bienvenida). Un destinatario bloqueado en Brevo no se reactiva nunca. */
 function activateEarlyReader_(cfg, sub, version, via, basis) {
+  if (sub.delivery_blocked_at) return false;
   var wasYes = sub.early_reader === 'yes';
+  // Primero la constancia del consentimiento: si no se puede guardar, el alta no se produce.
+  if (!wasYes) logConsent_(cfg, sub.id, 'early_reader_confirmed', 'early_reader_updates', basis, version, via);
   sub.early_reader = 'yes';
   sub.early_reader_at = nowIso_();
   sub.early_reader_version = version;
   sub.unsubscribed_at = '';
-  if (!wasYes) {
-    logConsent_(cfg, sub.id, 'early_reader_confirmed', 'early_reader_updates', basis, version, via);
-    logEvent_(cfg, 'early_reader_subscribed', utmOf_(sub));
-  }
-  if (!sub.welcome_sent_at) {
+  if (!wasYes) logEvent_(cfg, 'early_reader_subscribed', utmOf_(sub));
+  if (!sub.welcome_sent_at && !wasSent_('wl:' + sub.id)) {
     var r = sendMail_(cfg, sub, 'welcome', welcomeMail_(cfg, sub));
-    if (r === 'sent' || r === 'suppressed') sub.welcome_sent_at = nowIso_();
+    if (r === 'sent' || r === 'suppressed') { markSent_('wl:' + sub.id); sub.welcome_sent_at = nowIso_(); return true; }
   }
+  return false;
 }
 
 function confirm_(cfg, raw) {
@@ -693,10 +745,14 @@ function confirm_(cfg, raw) {
     }
     // Cada enlace de confirmación entrega la guía por correo una sola vez; volver a abrirlo solo muestra la descarga.
     var delivered = 'already';
+    var sentKey = 'gd:' + sha256Hex_('confirm:' + tok.secret);
+    var mailed = false;
+    if (!used && wasSent_(sentKey)) used = true; // la guía ya salió con este enlace aunque la fila no llegara a guardarse
     if (!used) {
       if (cfg.guideAvailable) {
         var r = sendMail_(cfg, sub, 'guide', guideMail_(cfg, sub));
         delivered = r;
+        if (r === 'sent' || r === 'suppressed') { markSent_(sentKey); mailed = true; }
         if (r === 'sent') {
           if (!sub.guide_delivered_at) sub.guide_delivered_at = nowIso_();
           logEvent_(cfg, 'guide_delivered', utmOf_(sub));
@@ -706,9 +762,12 @@ function confirm_(cfg, raw) {
     }
     // The requested resource goes first; the optional subscription (and its welcome mail) after it.
     if (sub.early_reader === 'pending') {
-      activateEarlyReader_(cfg, sub, sub.early_reader_version, 'confirm_link', 'consent (RGPD 6.1.a), double opt-in');
+      try {
+        if (activateEarlyReader_(cfg, sub, sub.early_reader_version, 'confirm_link', 'consent (RGPD 6.1.a), double opt-in')) mailed = true;
+      } catch (e) { if (!mailed) throw e; logIssue_('confirm', 'early_reader', e); }
     }
-    writeSub_(cfg, sub);
+    if (mailed) afterSend_('confirm', function () { writeSub_(cfg, sub); });
+    else writeSub_(cfg, sub);
     return guideResponse_(cfg, sub, { firstConfirmation: first, guideMail: delivered });
   });
 }
@@ -765,9 +824,13 @@ function earlyReader_(cfg, raw) {
   return withLock_(function () {
     var sub = findSub_(cfg, function (s) { return s.id === tok.id; });
     if (!sub || sub.status !== 'confirmed' || !pilotAllowed_(cfg, sub.email)) return { ok: false, error: 'invalid_token' };
+    // Quien pidió en Gmail o Brevo no recibir más correos no se reactiva desde aquí (no podríamos escribirle y no
+    // desbloqueamos a nadie en Brevo).
+    if (sub.delivery_blocked_at) return { ok: false, error: 'mail_failed' };
     // El enlace firmado solo llega a quien ya demostró que lee el buzón: consentimiento verificado.
-    activateEarlyReader_(cfg, sub, raw.consentVersion, 'guide_page', 'consent (RGPD 6.1.a), verified mailbox');
-    writeSub_(cfg, sub);
+    var mailed = activateEarlyReader_(cfg, sub, raw.consentVersion, 'guide_page', 'consent (RGPD 6.1.a), verified mailbox');
+    if (mailed) afterSend_('early_reader', function () { writeSub_(cfg, sub); });
+    else writeSub_(cfg, sub);
     return { ok: true, status: 'early_reader', earlyReader: true };
   });
 }
@@ -824,6 +887,7 @@ function eraseRow_(cfg, sub) {
 function configurar() {
   var cfg = loadConfig_();
   ['subs', 'consent', 'events', 'mail', 'report'].forEach(function (k) { sheet_(cfg, k); });
+  ensureSubHeader_(cfg);
   var exists = ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'mantenimiento'; });
   if (!exists) ScriptApp.newTrigger('mantenimiento').timeBased().everyDays(1).atHour(4).create();
   return 'ok';
@@ -886,6 +950,7 @@ function enviarPruebaA(email) {
 /** Minimización: borra los datos de solicitudes nunca confirmadas tras PENDING_RETENTION_DAYS y actualiza el informe. */
 function mantenimiento() {
   var cfg = loadConfig_();
+  try { syncBrevoBlocks_(cfg); } catch (e) { logIssue_('maintenance', 'brevo_sync', e); }
   var limit = Date.now() - cfg.pendingRetentionDays * 86400000;
   var purged = 0;
   withLock_(function () {
@@ -1004,12 +1069,100 @@ function ownerAction_(email, action) {
  */
 function exportarLectores() {
   var cfg = loadConfig_();
+  // Antes de exportar, las bajas hechas fuera de nuestras páginas (Gmail, Brevo). Si Brevo no responde, no se exporta.
+  var sync = syncBrevoBlocks_(cfg);
+  if (!sync || !sync.ok) throw new Error('brevo_sync_failed');
   var rows = [['email', 'nombre', 'alta', 'version_consentimiento']];
   readSubs_(cfg).forEach(function (s) {
-    if (s.status === 'confirmed' && s.early_reader === 'yes') rows.push([s.email, s.name, s.early_reader_at, s.early_reader_version]);
+    if (s.status === 'confirmed' && s.early_reader === 'yes' && !s.delivery_blocked_at) rows.push([s.email, s.name, s.early_reader_at, s.early_reader_version]);
   });
   var name = 'Export lectores ' + Utilities.formatDate(new Date(Date.now()), cfg.tz, 'yyyy-MM-dd HH.mm');
   var sh = book_(cfg).insertSheet(name);
   sh.getRange(1, 1, rows.length, 4).setValues(rows.map(function (r) { return r.map(cell_); }));
   return rows.length - 1;
 }
+
+// ---------- bajas hechas fuera de nuestras páginas (Gmail «Cancelar suscripción», Brevo) ----------
+
+var BREVO_BLOCKED_URL = 'https://api.brevo.com/v3/smtp/blockedContacts';
+/** Motivos de Brevo que expresan la voluntad de la persona: además de bloquear el envío, retiran el consentimiento de noticias. */
+var BREVO_WITHDRAWAL_REASONS = ['unsubscribedViaEmail', 'unsubscribedViaApi', 'unsubscribedViaMA', 'contactFlaggedAsSpam'];
+
+/** Lista de destinatarios bloqueados en el correo transaccional de Brevo (solo lectura; paginada). */
+function brevoBlocked_(cfg) {
+  var out = [], offset = 0;
+  for (var page = 0; page < 50; page++) {
+    var r = UrlFetchApp.fetch(BREVO_BLOCKED_URL + '?limit=100&offset=' + offset, { method: 'get', muteHttpExceptions: true,
+      followRedirects: false, headers: { accept: 'application/json', 'api-key': cfg.brevoKey } });
+    if (r.getResponseCode() !== 200) throw new Error('brevo_blocked_' + r.getResponseCode());
+    var body = JSON.parse(r.getContentText() || '{}') || {};
+    var list = Array.isArray(body.contacts) ? body.contacts : [];
+    list.forEach(function (c) {
+      var email = normalizeEmail_(c && c.email);
+      var code = String(c && c.reason && c.reason.code || 'unknown').replace(/[^A-Za-z]/g, '').slice(0, 40) || 'unknown';
+      var at = Date.parse(c && c.blockedAt);
+      if (email) out.push({ email: email, code: code, at: isFinite(at) ? new Date(at).toISOString() : '' });
+    });
+    offset += list.length;
+    if (list.length < 100 || offset >= Number(body.count || 0)) break;
+  }
+  return out;
+}
+
+/** Añade a la cabecera de «Suscriptores» las columnas nuevas (al final). No mueve ni borra datos. */
+function ensureSubHeader_(cfg) {
+  var sh = sheet_(cfg, 'subs');
+  var head = (sh.getDataRange().getValues()[0] || []).map(String);
+  var same = SUB_COLS.every(function (c, i) { return head[i] === c; });
+  if (!same) {
+    // Solo se completan columnas que faltan al final; un orden distinto sería un error de despliegue que no se corrige solo.
+    var prefixOk = head.filter(String).every(function (c, i) { return SUB_COLS[i] === c; });
+    if (!prefixOk) throw new Error('subs_header_mismatch');
+    sh.getRange(1, 1, 1, SUB_COLS.length).setValues([SUB_COLS]);
+  }
+}
+
+/**
+ * Sincroniza nuestros registros con los bloqueos de Brevo (la baja de un clic de Gmail, la de la página de Brevo, una
+ * queja de spam o un rebote definitivo):
+ * - envío transaccional: la persona queda marcada como no apta (delivery_blocked_at); sendMail_ ya no le escribe;
+ * - consentimiento de noticias (lector anticipado): solo una baja o una queja lo retiran (RGPD 7.3); un rebote no.
+ * Nunca se desbloquea a nadie en Brevo ni se borra la marca automáticamente, y las direcciones de Brevo que no están en
+ * nuestra hoja no se guardan. Lo ejecutan el mantenimiento diario y exportarLectores().
+ */
+function syncBrevoBlocks_(cfg) {
+  if (cfg.transport !== 'brevo' || !cfg.brevoKey) return { ok: true, skipped: 'not_brevo' };
+  var blocked = brevoBlocked_(cfg); // red fuera del cerrojo
+  var byEmail = {};
+  blocked.forEach(function (b) { if (!byEmail[b.email]) byEmail[b.email] = b; });
+  var res = withLock_(function () {
+    ensureSubHeader_(cfg);
+    var updated = 0, withdrawn = 0;
+    readSubs_(cfg).forEach(function (s) {
+      if (s.status === 'erased' || !s.email) return;
+      var b = byEmail[String(s.email).toLowerCase()];
+      if (!b) return;
+      var touched = false;
+      if (!s.delivery_blocked_at) {
+        s.delivery_blocked_at = b.at || nowIso_();
+        s.delivery_blocked_reason = b.code;
+        logConsent_(cfg, s.id, 'delivery_blocked', 'transactional_delivery', 'recipient blocked at Brevo (' + b.code + ')', '', 'brevo_blocklist');
+        touched = true;
+      }
+      if (BREVO_WITHDRAWAL_REASONS.indexOf(b.code) !== -1 && (s.early_reader === 'yes' || s.early_reader === 'pending')) {
+        s.early_reader = 'withdrawn';
+        s.unsubscribed_at = nowIso_();
+        logConsent_(cfg, s.id, 'consent_withdrawn', 'early_reader_updates', 'withdrawal (RGPD 7.3)', '', 'brevo_' + b.code);
+        logEvent_(cfg, 'unsubscribe', utmOf_(s));
+        withdrawn++;
+        touched = true;
+      }
+      if (touched) { writeSub_(cfg, s); updated++; }
+    });
+    return { ok: true, blockedAtBrevo: blocked.length, updated: updated, withdrawn: withdrawn };
+  });
+  return res;
+}
+
+/** Para el propietario (editor de Apps Script): sincroniza ahora las bajas hechas en Gmail o Brevo. No envía nada. */
+function sincronizarBajasBrevo() { return JSON.stringify(syncBrevoBlocks_(loadConfig_())); }

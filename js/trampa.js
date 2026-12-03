@@ -27,10 +27,15 @@
     } catch (e) { /* analytics never breaks the page */ }
   }
 
-  function post(body) {
+  // Google answers the odd 503 (an HTML page, not JSON) or drops the connection. Every operation is safe to repeat (the
+  // same requestId or link never sends a second mail), so a failed call is retried once, after a short pause.
+  function post(body, retried) {
     if (!api) return Promise.reject(new Error('not_configured'));
     return fetch(api, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, credentials: 'omit', redirect: 'follow',
-      body: JSON.stringify(body) }).then(function (r) { return r.json(); });
+      body: JSON.stringify(body) }).then(function (r) { return r.json(); }).catch(function (err) {
+      if (retried) throw err;
+      return new Promise(function (resolve) { setTimeout(resolve, 1500); }).then(function () { return post(body, true); });
+    });
   }
 
   function randomId() {
