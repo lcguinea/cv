@@ -28,8 +28,8 @@ GRAPH_HOST = "graph.facebook.com"
 # subscribed_apps or the messages/comments webhooks (v23.0 is supported until 2027-10-08).
 GRAPH_VERSION = "v27.0"
 # off = never answer (default) · allowlist = only sender ids in ALLOWLIST (integration tests) · live = everyone
-REPLIES = "off"
-ALLOWLIST = ""
+REPLIES = "allowlist"
+ALLOWLIST = "@santochilaquil.es"
 # Accounts served: the Instagram professional account id (webhook entry.id) and, optionally, a Page id.
 IG_USER_ID = "17841402111947023"
 # Username of the served Instagram account: comments from it (the automation's public replies too) are ignored.
