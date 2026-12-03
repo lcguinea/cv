@@ -26,9 +26,10 @@ if (!/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]{20,}\/exec$/.test
   process.stderr.write('TRAMPA_PILOT_EXEC must be the deployed web-app URL (https://script.google.com/macros/s/…/exec)\n');
   process.exit(2);
 }
-// The same allowlist the publication build uses, plus the legal notice the privacy page links to.
+// The same allowlist the publication build uses (gated files plus the site-wide ones the pages use), plus the legal
+// notice the privacy page links to.
 const listed = JSON.parse(execFileSync('python3', ['-c',
-  'import json,sys; sys.path.insert(0,"tools"); import trampa_content as t; print(json.dumps(list(t.PAGES)+list(t.ASSETS)))'], { cwd: ROOT }));
+  'import json,sys; sys.path.insert(0,"tools"); import trampa_content as t; print(json.dumps(list(t.PAGES)+list(t.ASSETS)+list(t.SITE_ASSETS_USED)))'], { cwd: ROOT }));
 const ALLOWED = new Set(listed.concat(['formacion/condiciones/index.html']));
 
 const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.woff2': 'font/woff2',

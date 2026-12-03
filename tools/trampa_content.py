@@ -33,6 +33,11 @@ ASSETS = (
     "fonts/OFL-Newsreader.txt",
     "fonts/OFL-Montserrat.txt",
 )
+# Site-wide files the book pages also use. tools/build_site.py always publishes them (they are not gated here); the
+# loopback pilot server must serve them too, or the pilot shows 404s that production would not have.
+SITE_ASSETS_USED = (
+    "assets/images/profile.webp",
+)
 
 # Image-rights release gate (Mission 009). The landing shows the cover (photograph V9351, session «Calor Latino_Valerie»)
 # and two spreads of the A4 edition that contain photographs whose authorship or publication permission is still open

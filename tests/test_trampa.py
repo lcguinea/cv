@@ -91,9 +91,14 @@ class Pages(unittest.TestCase):
                                    ("08", "Resultado neto del proyecto"), ("09", "Peso de la fuente principal de ingresos"),
                                    ("10", "Tiempo de trabajo")])
         for asset in re.findall(r'(?:src|href|srcset)="\.\./((?:assets|fonts|css|js)/[^" ]+)', html):
-            if asset.startswith(("assets/images/profile", "css/trampa", "js/trampa")) or asset == "assets/images/profile.webp":
+            if asset.startswith(("css/trampa", "js/trampa")) or asset in trampa_content.SITE_ASSETS_USED:
                 continue
             self.assertIn(asset, trampa_content.ASSETS, f"{asset} ships only with the gate")
+        build_site = (ROOT / "tools" / "build_site.py").read_text(encoding="utf-8")
+        for asset in trampa_content.SITE_ASSETS_USED:
+            # Published by the site build regardless of the gate, so production never 404s on it.
+            self.assertIn(f'"{asset}"', build_site, asset)
+            self.assertTrue((ROOT / asset).is_file(), asset)
         for asset in trampa_content.ASSETS:
             self.assertTrue((ROOT / asset).is_file(), asset)
 
