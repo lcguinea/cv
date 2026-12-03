@@ -65,6 +65,21 @@ class Pages(unittest.TestCase):
                         "Luis Carlos Guinea Moctezuma", 'href="privacidad/"'):
             self.assertIn(section, html)
 
+    def test_guide_section_matches_second_edition(self):
+        # The landing lists the guide's ten metrics in its four dimensions, numbered 01-10 (Mission 004, approved text).
+        html = read(LANDING)
+        dims = re.findall(r'<p class="dim-t">([^<]+)</p>', html)
+        self.assertEqual(dims, ["Alcance", "Profundidad", "Relación directa", "Sostenibilidad"])
+        metrics = re.findall(r'<li data-n="(\d\d)">([^<]+)</li>', html)
+        self.assertEqual(metrics, [("01", "Oyentes"), ("02", "Escucha intencional"), ("03", "Profundidad de escucha"),
+                                   ("04", "Origen de la escucha"), ("05", "Contactos directos"),
+                                   ("06", "Respuesta de la comunidad"), ("07", "Personas que pagan"),
+                                   ("08", "Resultado neto del proyecto"), ("09", "Peso de la fuente principal de ingresos"),
+                                   ("10", "Tiempo de trabajo")])
+        for img in ("trampa-guia-portada.webp", "trampa-guia-metricas.webp", "trampa-guia-radiografia.webp"):
+            self.assertIn("../assets/images/" + img, html)
+            self.assertIn("assets/images/" + img, trampa_content.ASSETS, "preview images ship only with the gate")
+
     def test_no_unapproved_editorial_claims(self):
         text = " ".join(read(p) for p in PAGES)
         # No price, publisher, release date, subtitle from the draft cover, testimonials or promised results.

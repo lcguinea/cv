@@ -93,6 +93,8 @@ function loadConfig_() {
     sheetId: p.getProperty('SHEET_ID'),
     secret: p.getProperty('HMAC_SECRET'),
     guideUrl: p.getProperty('GUIDE_URL'),
+    // Optional second file: the fillable «Radiografía mensual» PDF. Empty = not offered (mails and pages stay as before).
+    worksheetUrl: p.getProperty('WORKSHEET_URL'),
     siteUrl: get('SITE_URL'),
     mailMode: get('MAIL_MODE'),
     allowlist: String(get('MAIL_ALLOWLIST') || '').split(',').map(function (s) { return s.trim().toLowerCase(); }).filter(String),
@@ -111,6 +113,7 @@ function loadConfig_() {
   // https only; plain http is accepted solely for the local test server (tools/trampa_dev_server.js).
   if (!/^(https:\/\/|http:\/\/127\.0\.0\.1:\d+\/)/.test(cfg.siteUrl) || !/\/$/.test(cfg.siteUrl)) throw new Error('not_configured');
   if (cfg.guideUrl && !/^https:\/\//.test(cfg.guideUrl)) throw new Error('not_configured');
+  if (cfg.worksheetUrl && !/^https:\/\//.test(cfg.worksheetUrl)) throw new Error('not_configured');
   return cfg;
 }
 
@@ -324,7 +327,12 @@ function guideMail_(cfg, sub) {
   var link = cfg.siteUrl + 'guia/#acceso=' + signedToken_(cfg, 'access', sub.id);
   var paras = [greeting_(sub), 'Aquí tienes «Las 10 métricas que todo artista independiente debería medir». Puedes descargarla desde este enlace siempre que la necesites:'];
   var footer = ['Recibes este correo porque pediste la guía en ' + esc_(cfg.siteUrl) + '.'];
-  var text = paras.join('\n\n') + '\n\n' + link + '\n\nLuis Guinea';
+  var text = paras.join('\n\n') + '\n\n' + link;
+  if (cfg.worksheetUrl) {
+    text += '\n\nRadiografía mensual en PDF rellenable, para completarla en tu ordenador: ' + cfg.worksheetUrl;
+    footer.unshift('Radiografía mensual en PDF rellenable: <a href="' + esc_(cfg.worksheetUrl) + '" style="color:#2D6A45">descargar</a>.');
+  }
+  text += '\n\nLuis Guinea';
   if (sub.early_reader === 'yes' || sub.early_reader === 'pending') { var u = unsubscribeFooter_(cfg, sub); footer.push(u.html); text += '\n\n' + u.text; }
   return { subject: 'Tu guía: Las 10 métricas que todo artista independiente debería medir', body: text,
     html: htmlMail_(paras, { href: link, label: 'Descargar la guía (PDF)' }, footer) };
@@ -489,6 +497,7 @@ function guideResponse_(cfg, sub, extra) {
   var out = { ok: true, status: 'confirmed', earlyReader: sub.early_reader === 'yes', guideAvailable: !!cfg.guideUrl,
     accessToken: signedToken_(cfg, 'access', sub.id), unsubscribeToken: signedToken_(cfg, 'unsub', sub.id) };
   if (cfg.guideUrl) out.guideUrl = cfg.guideUrl;
+  if (cfg.guideUrl && cfg.worksheetUrl) out.worksheetUrl = cfg.worksheetUrl;
   for (var k in extra) out[k] = extra[k];
   return out;
 }

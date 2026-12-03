@@ -46,6 +46,7 @@ Every user string is written as text (leading apostrophe): no formula injection,
 | `SHEET_ID` | the Sheet id |
 | `HMAC_SECRET` | 64 random hex chars (e.g. `openssl rand -hex 32`). Never in the repository |
 | `GUIDE_URL` | the Drive link of the PDF (https) |
+| `WORKSHEET_URL` | optional: Drive link of the fillable «Radiografía mensual» PDF (https). Empty = not offered; the guide mail and download page then stay as before |
 | `MAIL_MODE` | `allowlist` while testing; `live` only after approval (`off` stops all mail) |
 | `MAIL_ALLOWLIST` | your own test addresses, comma separated (`@domain` allowed) |
 | `REPLY_TO` | optional reply address |

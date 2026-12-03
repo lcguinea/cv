@@ -23,9 +23,10 @@ Legal review of the privacy items flagged there, before `MAIL_MODE=live`.
 3. If the sender is a gmail.com account: nothing in DNS; quota 100 recipients/day.
 
 ## 2. Backend (≈20 min, see `apps-script-trampa/README.md`)
-1. Private Sheet; guide PDF uploaded to Drive, «Anyone with the link · Viewer».
+1. Private Sheet; guide PDF and fillable «Radiografía mensual» PDF uploaded to Drive, «Anyone with the link · Viewer».
 2. Apps Script project with `Code.gs` + `appsscript.json`; Script Properties `SHEET_ID`, `HMAC_SECRET`
-   (`openssl rand -hex 32`), `GUIDE_URL`, `MAIL_MODE=allowlist`, `MAIL_ALLOWLIST=<own test addresses>`, `REPLY_TO`.
+   (`openssl rand -hex 32`), `GUIDE_URL`, `WORKSHEET_URL`, `MAIL_MODE=allowlist`, `MAIL_ALLOWLIST=<own test addresses>`, `REPLY_TO`.
+   The landing promises the worksheet «en PDF rellenable»: publish only with `WORKSHEET_URL` set, or remove that phrase. ⛔
 3. Run `configurar()`; deploy web app (Execute as: Me · Access: Anyone); keep the deployment id.
 4. Probe: `curl -s -X POST -H 'content-type: text/plain' --data '{"op":"event","name":"landing_view","utm":{}}' '<exec url>'`
    → `{"ok":true}` and one row in `Eventos`. ⛔

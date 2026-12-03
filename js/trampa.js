@@ -164,6 +164,11 @@
       if (!res.guideUrl) { setState('unavailable'); return; }
       var dl = document.getElementById('guide-download');
       dl.href = res.guideUrl;
+      var ws = document.getElementById('worksheet-link');
+      if (ws && typeof res.worksheetUrl === 'string' && /^https:\/\//.test(res.worksheetUrl)) {
+        document.getElementById('worksheet-download').href = res.worksheetUrl;
+        ws.hidden = false;
+      }
       if (op === 'confirm') {
         // From the confirmation page the download itself counts as a guide access.
         dl.addEventListener('click', function () {

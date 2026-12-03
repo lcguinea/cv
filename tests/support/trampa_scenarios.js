@@ -308,6 +308,23 @@ const scenarios = {
     assert.ok(subs.some((s) => s.email === 'rosa@example.test' && s.status === 'confirmed'), 'confirmed records are kept');
   },
 
+  fillable_worksheet_link_optional() {
+    // Without WORKSHEET_URL nothing changes; with it, the response and the guide mail carry the second link.
+    const plain = makeEnv();
+    const r0 = plain.post({ op: 'confirm', token: flowToConfirm(plain, 'teo@example.test') });
+    assert.strictEqual(r0.worksheetUrl, undefined);
+    assert.ok(!/rellenable/.test(plain.mails[1].body));
+    const url = 'https://drive.google.com/file/d/FAKE-WORKSHEET-ID/view';
+    const env = makeEnv({ props: { WORKSHEET_URL: url } });
+    const r = env.post({ op: 'confirm', token: flowToConfirm(env, 'uma@example.test') });
+    assert.strictEqual(r.worksheetUrl, url);
+    assert.ok(env.mails[1].body.includes(url), 'text mail carries the worksheet link');
+    assert.ok(env.mails[1].htmlBody.includes('FAKE-WORKSHEET-ID'), 'html mail carries the worksheet link');
+    assert.strictEqual(env.post({ op: 'access', token: r.accessToken }).worksheetUrl, url);
+    const bad = makeEnv({ props: { WORKSHEET_URL: 'http://insecure.example.com/x.pdf' } });
+    assert.strictEqual(bad.post(req('val@example.test')).ok, false, 'non-https worksheet URL is a configuration error');
+  },
+
   no_guide_configured_yet() {
     const env = makeEnv({ props: { GUIDE_URL: '' } });
     const r = env.post({ op: 'confirm', token: flowToConfirm(env, 'sol@example.test') });

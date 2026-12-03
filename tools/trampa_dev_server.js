@@ -20,7 +20,7 @@ const args = Object.fromEntries(process.argv.slice(2).reduce((acc, a, i, all) =>
 const PORT = Number(args.port || 8793);
 const ORIGIN = `http://127.0.0.1:${PORT}`;
 const env = makeEnv({ props: { SITE_URL: `${ORIGIN}/la-trampa-del-streaming/`, MAIL_MODE: 'live',
-  GUIDE_URL: 'https://example.com/guia-de-prueba.pdf' } });
+  GUIDE_URL: 'https://example.com/guia-de-prueba.pdf', WORKSHEET_URL: 'https://example.com/radiografia-de-prueba.pdf' } });
 env.now = Date.now();
 setInterval(() => { env.now = Date.now(); }, 1000).unref();
 

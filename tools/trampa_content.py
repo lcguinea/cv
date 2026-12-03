@@ -18,4 +18,7 @@ ASSETS = (
     "css/trampa.css",
     "js/trampa.js",
     "assets/images/trampa-og.jpg",
+    "assets/images/trampa-guia-portada.webp",
+    "assets/images/trampa-guia-metricas.webp",
+    "assets/images/trampa-guia-radiografia.webp",
 )
