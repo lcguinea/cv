@@ -113,7 +113,7 @@ function graph(plan) {
 const jsonRes = (status, body) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 const timeoutError = () => { const e = new Error('timed out'); e.name = 'TimeoutError'; throw e; };
 const sends = () => graphCalls.filter((c) => !c.url.includes('/refresh_access_token'));
-const dms = () => graphCalls.filter((c) => c.url.endsWith('/me/messages'));
+const dms = () => graphCalls.filter((c) => c.url.endsWith('/messages'));
 const tg = () => graphCalls.filter((c) => c.url.startsWith('https://api.telegram.org/'));
 const publics = () => graphCalls.filter((c) => c.url.endsWith('/replies') || c.url.endsWith('/comments'));
 
@@ -184,7 +184,7 @@ const scenarios = {
 
   async rejected_private_reply_gets_no_public_reply_and_is_counted_failed() {
     const { rt, env } = setup();
-    graph(async (call) => call.url.endsWith('/me/messages') ? jsonRes(400, { error: { code: 10, error_subcode: 2534022, message: 'outside window' } }) : null);
+    graph(async (call) => call.url.endsWith('/messages') ? jsonRes(400, { error: { code: 10, error_subcode: 2534022, message: 'outside window' } }) : null);
     await run(post(comment('TRAMPA', FAN, '18000000000000902')), env);
     await rt.drain();
     assert.strictEqual(dms().length, 1, 'tried once, permanent error not retried');
@@ -255,7 +255,7 @@ const scenarios = {
     await rt.drain();
     assert.strictEqual(dms().length, 1);
     const c = dms()[0];
-    assert.strictEqual(c.url, 'https://graph.instagram.com/v27.0/me/messages');
+    assert.strictEqual(c.url, `https://graph.instagram.com/v27.0/${ME}/messages`, 'documented /<IG_ID>/messages path');
     assert.strictEqual(c.headers.authorization, 'Bearer IGAAbootstrap-token-value-xyz-0001');
     assert.deepStrictEqual(c.body.recipient, { id: FAN });
     assert.strictEqual(c.body.messaging_type, 'RESPONSE');
@@ -432,7 +432,7 @@ const scenarios = {
 
   async dm_with_unknown_outcome_is_never_resent() {
     const { rt, env } = setup();
-    graph((c) => (c.url.endsWith('/me/messages') ? timeoutError() : null));
+    graph((c) => (c.url.endsWith('/messages') ? timeoutError() : null));
     await run(post(dm('trampa')), env);
     await rt.drain(); advance(3 * 3600e3); await rt.drain();
     assert.strictEqual(dms().length, 1);
@@ -443,7 +443,7 @@ const scenarios = {
 
   async comment_timeout_is_retried_and_meta_refusal_ends_as_unknown() {
     const { rt, env } = setup();
-    graph((c, n) => (n === 0 ? timeoutError() : c.url.endsWith('/me/messages') ? jsonRes(400, { error: { code: 10900, message: 'Activity already replied to' } }) : null));
+    graph((c, n) => (n === 0 ? timeoutError() : c.url.endsWith('/messages') ? jsonRes(400, { error: { code: 10900, message: 'Activity already replied to' } }) : null));
     await run(post(comment('trampa')), env);
     await rt.drain();
     assert.strictEqual(dms().length, 2, 'retried once (Meta allows only one private reply per comment)');
@@ -581,7 +581,7 @@ const scenarios = {
 
   async administrator_gets_immediate_alerts_once_and_a_daily_digest() {
     const { rt, env } = setup({ TELEGRAM_BOT_TOKEN: '123456:TEST-bot-token', TELEGRAM_CHAT_ID: '987654321' });
-    graph((c) => (c.url.endsWith('/me/messages') ? jsonRes(400, { error: { code: 190 } }) : null));
+    graph((c) => (c.url.endsWith('/messages') ? jsonRes(400, { error: { code: 190 } }) : null));
     await run(post(dm('trampa')), env);
     await rt.drain({ maxRounds: 3 });
     assert.strictEqual(tg().length, 1, 'one immediate alert for the invalid token');
@@ -592,7 +592,7 @@ const scenarios = {
     await rt.drain({ maxRounds: 3 });
     assert.strictEqual(tg().length, 1, 'throttled: not repeated within 12 h');
     // Permanent failure: immediate alert once per error code; then the daily digest.
-    graph((c) => (c.url.endsWith('/me/messages') ? jsonRes(400, { error: { code: 10, error_subcode: 2018278 } }) : null));
+    graph((c) => (c.url.endsWith('/messages') ? jsonRes(400, { error: { code: 10, error_subcode: 2018278 } }) : null));
     env.IG_ACCESS_TOKEN = 'IGAAfresh-token-0004-abcdefgh';
     await rt.drain();
     await run(post(dm('trampa', '4534567890123456')), env); await rt.drain();
@@ -608,7 +608,7 @@ const scenarios = {
 
   async alerts_without_telegram_stay_in_logs_and_health() {
     const { rt, env } = setup({ HEALTH_TOKEN: 'health-token-0123456789abcdef' });
-    graph((c) => (c.url.endsWith('/me/messages') ? jsonRes(400, { error: { code: 100 } }) : null));
+    graph((c) => (c.url.endsWith('/messages') ? jsonRes(400, { error: { code: 100 } }) : null));
     await run(post(dm('trampa')), env);
     await rt.drain();
     await scheduled(env);
@@ -693,9 +693,9 @@ const scenarios = {
   async erase_by_username_cancels_pending_replies_and_public_replies() {
     const { rt, env } = setup({ ADMIN_TOKEN: ADMIN });
     graph((call) => {
-      if (!call.url.includes('/me/conversations')) return null;
+      if (!call.url.includes('/conversations')) return null;
       if (!call.url.includes('after=')) return jsonRes(200, { data: [{ participants: { data: [{ username: 'soyluisguinea', id: ME }, { username: 'someone', id: OTHER }] } }],
-        paging: { next: 'https://graph.instagram.com/v27.0/me/conversations?platform=instagram&after=p2' } });
+        paging: { next: 'https://graph.instagram.com/v27.0/' + ME + '/conversations?platform=instagram&after=p2' } });
       return jsonRes(200, { data: [{ participants: { data: [{ username: 'soyluisguinea', id: ME }, { username: 'Fan.One', id: FAN }] } }] });
     });
     // FAN's comment: private reply sent, public reply still pending when the erasure arrives; plus a queued DM.
@@ -706,7 +706,7 @@ const scenarios = {
     const r = await run(adminReq('erase', adminBody({ username: 'fan.one' })), env);
     assert.strictEqual(r.status, 200);
     assert.strictEqual((await r.json()).cancelled, 1);
-    assert.strictEqual(graphCalls.filter((c) => c.url.includes('/me/conversations')).length, 2, 'followed the paging');
+    assert.strictEqual(graphCalls.filter((c) => c.url.includes('/conversations')).length, 2, 'followed the paging');
     assert.strictEqual(jobs(rt, 'target IS NOT NULL').length, 0, 'no reply target left');
     await rt.drain();
     assert.strictEqual(publics().length, 0, 'the public reply to an erased person is not posted');
@@ -719,7 +719,7 @@ const scenarios = {
     const { rt, env } = setup({ ADMIN_TOKEN: ADMIN });
     let erased = null;
     graph(async (call) => {
-      if (call.url.endsWith('/me/messages') && call.body.recipient.comment_id && !erased) {
+      if (call.url.endsWith('/messages') && call.body.recipient.comment_id && !erased) {
         erased = await (await run(adminReq('erase', adminBody({ sender_id: FAN })), env)).json(); // arrives mid-send
       }
       return null;
@@ -735,11 +735,11 @@ const scenarios = {
   async health_and_telegram_never_disclose_ids_tokens_or_secrets() {
     const { rt, env } = setup({ HEALTH_TOKEN: HEALTH, TELEGRAM_BOT_TOKEN: '123456:bot-token-secret-value', TELEGRAM_CHAT_ID: '4242' });
     graph((call) => {
-      if (call.url.endsWith('/me/messages') && call.body.recipient.id === OTHER) {
+      if (call.url.endsWith('/messages') && call.body.recipient.id === OTHER) {
         return jsonRes(400, { error: { code: 10, error_subcode: 2018278, message: `window closed for ${OTHER}`, fbtrace_id: 'Atrace' } });
       }
-      if (call.url.endsWith('/me/messages') && call.body.recipient.comment_id) return jsonRes(503, { error: { message: 'down' } });
-      if (call.url.endsWith('/me/messages') && call.body.recipient.id === THIRD) {
+      if (call.url.endsWith('/messages') && call.body.recipient.comment_id) return jsonRes(503, { error: { message: 'down' } });
+      if (call.url.endsWith('/messages') && call.body.recipient.id === THIRD) {
         return jsonRes(401, { error: { code: 190, message: `token IGAAbootstrap for ${THIRD} invalid` } });
       }
       return null;
@@ -900,7 +900,7 @@ const scenarios = {
       postback: { mid: 'mid.pb1', payload: 'MENU', title: 'Menú' } }] }] };
     await run(post(feed), env); await run(post(pb), env);
     await rt.drain();
-    assert.ok(dms().every((c) => c.url === 'https://graph.facebook.com/v27.0/me/messages'));
+    assert.ok(dms().every((c) => c.url === 'https://graph.facebook.com/v27.0/' + PAGE + '/messages'));
     assert.deepStrictEqual(dms().map((c) => c.body.recipient).sort((a, b) => JSON.stringify(a) < JSON.stringify(b) ? -1 : 1),
       [{ comment_id: `${PAGE}_777777` }, { id: '9234567890123456' }]);
     assert.strictEqual(publics()[0].url, `https://graph.facebook.com/v27.0/${PAGE}_777777/comments`);

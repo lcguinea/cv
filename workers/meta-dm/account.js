@@ -223,7 +223,10 @@ export class AccountAgent {
     try { message = buildMessage(rule, job.trigger); } catch (e) { return { cls: 'permanent', code: 'rule_invalid' }; }
     const payload = { recipient: target, message };
     if (!target.comment_id) payload.messaging_type = 'RESPONSE';
-    return this.graphCall('POST', 'me/messages', payload, token);
+    // Documented path: POST /<IG_ID>/messages (Instagram) or /<PAGE_ID>/messages (Page). "me" only as a fallback:
+    // a system-user token (Unified login) has no Instagram "me".
+    const owner = String((job.channel === 'instagram' ? this.env.IG_USER_ID : this.env.PAGE_ID) || '').trim();
+    return this.graphCall('POST', `${/^[0-9]{5,40}$/.test(owner) ? owner : 'me'}/messages`, payload, token);
   }
 
   /** Drains due jobs. Only alarms send, and Cloudflare never runs two alarms of one object at the same time. */
@@ -446,7 +449,8 @@ export class AccountAgent {
     if (!this.tokenUsable(tok, Date.now())) return { ok: false, code: 'token_unusable' };
     const wanted = String(username || '').toLowerCase();
     const env = this.env;
-    let url = `https://${env.GRAPH_HOST}/${env.GRAPH_VERSION}/me/conversations?platform=instagram&fields=participants&limit=50`;
+    const igId = /^[0-9]{5,40}$/.test(String(env.IG_USER_ID || '')) ? String(env.IG_USER_ID) : 'me';
+    let url = `https://${env.GRAPH_HOST}/${env.GRAPH_VERSION}/${igId}/conversations?platform=instagram&fields=participants&limit=50`;
     for (let page = 0; page < 10 && url; page++) {
       let res, body = null;
       try {
