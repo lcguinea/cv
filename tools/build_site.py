@@ -94,6 +94,8 @@ STATIC_FILES = PAGES + SUBSCRIPTION_FILES[2:] + (trampa_content.ASSETS if trampa
 )
 
 ALLOWED_SUFFIXES = {".html", ".css", ".js", ".woff2", ".txt", ".xml", ".webp", ".jpg", ".mp3"}
+# The book's official logo is published byte-identical (SHA-256 tested in tests/test_trampa.py), so it stays a PNG.
+ALLOWED_EXACT_FILES = {"assets/images/moctezuma-music-logo-negativo.png"}
 # Same audio extensions the repository refuses to version (.gitignore, check_public_music.py).
 AUDIO_SUFFIXES = {".mp3", ".wav", ".wave", ".m4a", ".aif", ".aiff", ".aifc", ".flac", ".ogg", ".oga",
                   ".aac", ".opus", ".wma", ".mp4", ".alac", ".caf", ".mp2", ".mka", ".amr", ".au",
@@ -227,7 +229,7 @@ def validate(out=DEFAULT_OUT, root=ROOT):
         p = PurePosixPath(rel)
         if (out / rel).is_symlink():
             errors.append(f"symlink: {rel}")
-        if p.suffix.lower() not in ALLOWED_SUFFIXES:
+        if p.suffix.lower() not in ALLOWED_SUFFIXES and rel not in ALLOWED_EXACT_FILES:
             errors.append(f"file type not allowed: {rel}")
         if p.suffix.lower() == ".md":
             errors.append(f"Markdown: {rel}")

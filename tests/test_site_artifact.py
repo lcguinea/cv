@@ -73,6 +73,8 @@ class ArtifactTest(unittest.TestCase):
                     "music", "robots.txt", "sitemap.xml", "sobre-mi.html"}
         if build_site.SUBSCRIPTION_FILES:  # class plans published (Mission 06): the student area joins the site
             expected.add("alumnos")
+        if build_site.trampa_content.PUBLISHED:  # «Las 10 métricas» landing, guide, unsubscribe and privacy pages
+            expected.add("la-trampa-del-streaming")
         self.assertEqual(top, expected)
         previews = [p for p in self.present if p.startswith("assets/audio/previews/")]
         images = [p for p in self.present if p.startswith("assets/images/") and not p.startswith("assets/images/share/")]
@@ -86,7 +88,8 @@ class ArtifactTest(unittest.TestCase):
         self.assertEqual(sorted(images), sorted(set(artworks) | {"assets/images/profile.webp",
                                                                  "assets/images/cover.webp",
                                                                  "assets/images/cover-960.webp"}
-                                                                 | {p for p in build_site.STATIC_FILES if p.startswith(("assets/images/film/", "assets/images/learn/"))}))
+                                                                 | {p for p in build_site.STATIC_FILES if p.startswith(("assets/images/film/", "assets/images/learn/"))}
+                                                                 | {p for p in build_site.STATIC_FILES if p.startswith("assets/images/") and p in build_site.trampa_content.ASSETS}))
         # The academic jingles of /music/#jingles: exactly the files of jingles_manifest.json.
         jingles = [p for p in self.present if p.startswith(build_site.JINGLES_DIR + "/")]
         self.assertEqual(sorted(jingles), sorted(build_site.jingle_files()))
@@ -101,7 +104,8 @@ class ArtifactTest(unittest.TestCase):
 
     def test_no_private_or_development_content(self):
         for rel in self.present:
-            self.assertFalse(rel.endswith((".md", ".py", ".json", ".csv", ".xlsx", ".png")), rel)
+            if rel not in build_site.ALLOWED_EXACT_FILES:
+                self.assertFalse(rel.endswith((".md", ".py", ".json", ".csv", ".xlsx", ".png")), rel)
             self.assertFalse(re.match(r"(tests|data|tools|\.github|One Page Luis Guinea)/", rel), rel)
         for name in ("catalog_master.json", "CV_MASTER.md", "local-server.js", "cover.png", "profile_pic.png"):
             self.assertFalse(any(p.endswith(name) for p in self.present), name)

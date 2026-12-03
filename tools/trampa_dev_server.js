@@ -58,6 +58,6 @@ http.createServer((req, res) => {
   if (!file.startsWith(ROOT + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) return send(res, 404, 'text/plain', 'not found');
   const ext = path.extname(file).toLowerCase();
   let data = fs.readFileSync(file);
-  if (ext === '.html') data = data.toString('utf8').replace('<meta name="trampa-api" content="">', `<meta name="trampa-api" content="${ORIGIN}/exec">`);
+  if (ext === '.html') data = data.toString('utf8').replace(/<meta name="trampa-api" content="[^"]*">/, `<meta name="trampa-api" content="${ORIGIN}/exec">`);
   send(res, 200, TYPES[ext] || 'application/octet-stream', data);
 }).listen(PORT, '127.0.0.1', () => process.stdout.write(`trampa dev server on ${ORIGIN}/la-trampa-del-streaming/\n`));

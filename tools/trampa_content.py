@@ -6,7 +6,7 @@ only while PUBLISHED is True. It stays False until the author approves the produ
 tests/test_trampa.py checks that a published build carries a configured backend URL and no draft legal text.
 """
 
-PUBLISHED = False
+PUBLISHED = True
 
 PAGES = (
     "la-trampa-del-streaming/index.html",
