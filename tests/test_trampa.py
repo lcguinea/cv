@@ -59,26 +59,43 @@ class Pages(unittest.TestCase):
         html = read(LANDING)
         self.assertIn("Este libro no te va a hacer crecer más rápido.", html)
         self.assertIn("Pero puede evitar que crezcas hacia el lugar equivocado.", html)
-        self.assertIn('data-cta="primary">Descarga la guía gratuita<', html)
+        self.assertIn('data-cta="primary">Descargar la guía gratuita<', html)
         self.assertIn('data-cta="secondary">Quiero ser lector anticipado<', html)
         for section in ("Las 10 métricas que todo artista independiente debería medir", "Preguntas frecuentes",
                         "Luis Carlos Guinea Moctezuma", 'href="privacidad/"'):
             self.assertIn(section, html)
 
+    def test_landing_sections_in_order(self):
+        # Mission 009 narrative: hero, problem, contents, author, book, form, early readers, FAQ, privacy.
+        html = read(LANDING)
+        order = ['id="titulo"', 'id="problema"', 'id="contenido"', 'id="autor"', 'id="libro"', 'id="guia"', 'id="lectores"',
+                 'id="faq"', 'id="priv"']
+        positions = [html.index(x) for x in order]
+        self.assertEqual(positions, sorted(positions))
+        # Approved identity of the publication (Mission 008): subtitle, author, publisher, credentials as printed in the guide.
+        self.assertIn("Una guía para entender si tu proyecto musical está creciendo más allá de las reproducciones.", html)
+        self.assertIn("<strong>Luis Guinea</strong> · Una publicación de Moctezuma Music", html)
+        self.assertIn("fundador de Moctezuma Music y especialista en negocio musical, con una maestría en Global Entertainment "
+                      "and Music Business por Berklee College of Music.", html)
+        self.assertIn("Gratis y sin suscripciones.", html)
+
     def test_guide_section_matches_second_edition(self):
         # The landing lists the guide's ten metrics in its four dimensions, numbered 01-10 (Mission 004, approved text).
         html = read(LANDING)
         dims = re.findall(r'<p class="dim-t">([^<]+)</p>', html)
-        self.assertEqual(dims, ["Alcance", "Profundidad", "Relación directa", "Sostenibilidad"])
+        self.assertEqual(dims, ["Alcance", "Profundidad", "Relación", "Sostenibilidad"])  # same labels as the frozen guide, p.7
         metrics = re.findall(r'<li data-n="(\d\d)">([^<]+)</li>', html)
         self.assertEqual(metrics, [("01", "Oyentes"), ("02", "Escucha intencional"), ("03", "Profundidad de escucha"),
                                    ("04", "Origen de la escucha"), ("05", "Contactos directos"),
                                    ("06", "Respuesta de la comunidad"), ("07", "Personas que pagan"),
                                    ("08", "Resultado neto del proyecto"), ("09", "Peso de la fuente principal de ingresos"),
                                    ("10", "Tiempo de trabajo")])
-        for img in ("trampa-guia-portada.webp", "trampa-guia-metricas.webp", "trampa-guia-radiografia.webp"):
-            self.assertIn("../assets/images/" + img, html)
-            self.assertIn("assets/images/" + img, trampa_content.ASSETS, "preview images ship only with the gate")
+        for asset in re.findall(r'(?:src|href|srcset)="\.\./((?:assets|fonts|css|js)/[^" ]+)', html):
+            if asset.startswith(("assets/images/profile", "css/trampa", "js/trampa")) or asset == "assets/images/profile.webp":
+                continue
+            self.assertIn(asset, trampa_content.ASSETS, f"{asset} ships only with the gate")
+        for asset in trampa_content.ASSETS:
+            self.assertTrue((ROOT / asset).is_file(), asset)
 
     def test_no_unapproved_editorial_claims(self):
         text = " ".join(read(p) for p in PAGES)
@@ -107,14 +124,17 @@ class Pages(unittest.TestCase):
             self.assertRegex(html, rf'<label for="{field}"')
         self.assertIn('role="status"', html)
         self.assertIn('class="skip-link"', html)
-        self.assertRegex(html, r'<svg[^>]*role="img"[^>]*aria-labelledby=')
+        # Every image on every book page carries a non-empty text alternative (the vinyl SVG of the rejected identity is gone).
+        for p in PAGES:
+            for img in re.findall(r"<img\b[^>]*>", read(p)):
+                self.assertRegex(img, r'alt="[^"]+"', f"{p.name}: {img}")
 
     def test_privacy_no_third_parties_no_storage(self):
         for p in PAGES:
             html = read(p)
             for src in re.findall(r'(?:src|href)="([^"]+)"', html):
                 if src.startswith(("http://", "https://", "//")):
-                    self.assertRegex(src, r"^https://(luisguinea\.com|www\.aepd\.es)/", f"{p.name}: external resource {src}")
+                    self.assertRegex(src, r"^https://(luisguinea\.com|www\.aepd\.es|zernio\.com)/", f"{p.name}: external resource {src}")
             self.assertNotRegex(html, r"gtag|googletagmanager|plausible|facebook\.net|fbq\(|hotjar|clarity")
         js = read(JS)
         self.assertNotRegex(js, r"(?:localStorage|sessionStorage)\s*[.\[]|document\.cookie")
@@ -125,10 +145,55 @@ class Pages(unittest.TestCase):
             self.assertIn('content="noindex"', html)
             self.assertIn('name="referrer" content="no-referrer"', html)
 
-    def test_title_reads_as_the_book_name(self):
-        # Copy-paste, search engines and assistive tech read the text, not the CSS: the stacked spans need spaces.
-        h1 = re.search(r'<h1 id="titulo"[^>]*>(.*?)</h1>', read(LANDING)).group(1)
-        self.assertEqual(re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", h1)).strip(), "La Trampa del Streaming")
+    def test_title_reads_as_the_publication_title(self):
+        # Mission 009: the hero is the publication; the book has its own section (E) with its name as heading.
+        html = read(LANDING)
+        h1 = re.search(r'<h1 id="titulo"[^>]*>(.*?)</h1>', html).group(1)
+        self.assertEqual(re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", h1)).strip(), "Las 10 métricas que todo artista independiente debería medir")
+        self.assertIn('<h2 id="libro-t">La Trampa del Streaming</h2>', html)
+
+    def test_download_page_offers_the_four_documents(self):
+        guia = read(BOOK / "guia" / "index.html")
+        code = read(CODE)
+        keys = re.search(r"var FILE_KEYS = \[([^\]]+)\]", code).group(1)
+        backend = re.findall(r"'([a-z0-9]+)'", keys)
+        self.assertEqual(backend, ["a4", "movil", "imprimir", "rellenable"])
+        self.assertEqual(re.findall(r'<li data-file="([a-z0-9]+)" hidden>', guia), backend)
+        self.assertEqual(re.findall(r'data-download="([a-z0-9]+)"', guia), backend)
+        for text in ("Edición digital A4", "Edición para móvil", "Para imprimir", "Rellenable", "access_expired",
+                     "Quiero ser lector anticipado", "La Trampa del Streaming"):
+            self.assertIn(text, guia)
+
+    def test_pages_carry_a_strict_content_security_policy(self):
+        """Defence in depth on GitHub Pages (no response headers): same-origin assets only, API calls only to Apps Script."""
+        for page in PAGES:
+            html = read(page)
+            m = re.search(r'<meta http-equiv="Content-Security-Policy" content="([^"]+)">', html)
+            self.assertIsNotNone(m, page)
+            csp = m.group(1)
+            for d in ("default-src 'none'", "script-src 'self'", "style-src 'self'", "base-uri 'none'", "form-action 'none'"):
+                self.assertIn(d, csp, page)
+            self.assertNotIn("unsafe", csp, page)
+            self.assertNotRegex(html, r"<script(?![^>]*\ssrc=)", str(page) + ": inline script")
+            self.assertNotIn(' style="', html, str(page) + ": inline style")
+            self.assertNotRegex(html, r"\son[a-z]+=", str(page) + ": inline event handler")
+
+    def test_no_file_locations_in_public_code(self):
+        # Drive ids live only in Script Properties: no page, script or backend file carries a Drive file link or id.
+        for p in PAGES + [JS, CODE]:
+            text = read(p)
+            self.assertNotRegex(text, r"drive\.google\.com/(file|open|uc\?[^']*id=[A-Za-z0-9_-]{20})", p.name)
+            self.assertNotRegex(text, r"docs\.google\.com/", p.name)
+        for p in ROOT.rglob("*.pdf"):
+            self.assertNotIn("trampa", str(p).lower(), "no edition PDF may be committed to the public repository")
+            self.assertNotIn("metricas", str(p).lower())
+
+    def test_official_logo_unchanged(self):
+        import hashlib
+        digest = hashlib.sha256((ROOT / "assets/images/moctezuma-music-logo-negativo.png").read_bytes()).hexdigest()
+        self.assertEqual(digest, "0bdecf559211717ed1e0d46426c0509167f2f9373f5005d5daa517e9c9452481")
+        for lic in ("fonts/OFL-Newsreader.txt", "fonts/OFL-Montserrat.txt"):
+            self.assertIn("SIL OPEN FONT LICENSE", read(ROOT / lic).upper())
 
     def test_no_unreleased_editorial_material_in_public_repo(self):
         # The guide PDF would bypass the email gate; sources and cover proposals stay in the author's private Drive.
@@ -176,6 +241,14 @@ class PublicationGate(unittest.TestCase):
             if 'name="trampa-api"' in html:
                 self.assertRegex(html, r'<meta name="trampa-api" content="https://script\.google\.com/macros/s/[^"]+/exec">')
         self.assertNotIn("data-draft", read(BOOK / "privacidad" / "index.html"))
+
+    def test_unresolved_image_rights_block_publication(self):
+        # Approval of the design is not approval of image rights: a published build needs every rights item cleared.
+        self.assertIsInstance(trampa_content.RIGHTS_PENDING, tuple)
+        if trampa_content.PUBLISHED:
+            self.assertEqual(trampa_content.RIGHTS_PENDING, (), "image rights pending: public distribution is blocked")
+        else:
+            self.assertTrue(trampa_content.RIGHTS_PENDING, "rights register must stay explicit while unpublished")
 
 
 if __name__ == "__main__":

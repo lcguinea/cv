@@ -24,7 +24,8 @@ const scenarios = {
     const r = env.post({ op: 'confirm', token: tok });
     assert.strictEqual(r.ok, true); assert.strictEqual(r.status, 'confirmed');
     assert.strictEqual(r.earlyReader, false, 'no promotional subscription without asking');
-    assert.strictEqual(r.guideUrl, env.props.GUIDE_URL);
+    assert.deepStrictEqual(r.files, ['a4', 'movil', 'imprimir', 'rellenable']);
+    assert.ok(!JSON.stringify(r).includes('FAKE-'), 'the confirmation response carries no file location');
     assert.strictEqual(r.guideMail, 'sent');
     assert.strictEqual(env.mails.length, 2, 'verification + guide; no welcome mail');
     assert.ok(!/baja/.test(env.mails[1].body), 'guide-only mail has no marketing footer');
@@ -171,7 +172,7 @@ const scenarios = {
     const fromMail = env.linkFrom('ines@example.test', 'acceso');
     assert.strictEqual(fromMail, r.accessToken);
     const a = env.post({ op: 'access', token: fromMail });
-    assert.strictEqual(a.guideUrl, env.props.GUIDE_URL);
+    assert.deepStrictEqual(a.files, ['a4', 'movil', 'imprimir', 'rellenable']);
     env.post({ op: 'access', token: fromMail });
     const sub = env.table('Suscriptores')[0];
     assert.strictEqual(Number(sub.guide_access_count), 2);
@@ -308,28 +309,136 @@ const scenarios = {
     assert.ok(subs.some((s) => s.email === 'rosa@example.test' && s.status === 'confirmed'), 'confirmed records are kept');
   },
 
-  fillable_worksheet_link_optional() {
-    // Without WORKSHEET_URL nothing changes; with it, the response and the guide mail carry the second link.
-    const plain = makeEnv();
-    const r0 = plain.post({ op: 'confirm', token: flowToConfirm(plain, 'teo@example.test') });
-    assert.strictEqual(r0.worksheetUrl, undefined);
-    assert.ok(!/rellenable/.test(plain.mails[1].body));
-    const url = 'https://drive.google.com/file/d/FAKE-WORKSHEET-ID/view';
-    const env = makeEnv({ props: { WORKSHEET_URL: url } });
-    const r = env.post({ op: 'confirm', token: flowToConfirm(env, 'uma@example.test') });
-    assert.strictEqual(r.worksheetUrl, url);
-    assert.ok(env.mails[1].body.includes(url), 'text mail carries the worksheet link');
-    assert.ok(env.mails[1].htmlBody.includes('FAKE-WORKSHEET-ID'), 'html mail carries the worksheet link');
-    assert.strictEqual(env.post({ op: 'access', token: r.accessToken }).worksheetUrl, url);
-    const bad = makeEnv({ props: { WORKSHEET_URL: 'http://insecure.example.com/x.pdf' } });
-    assert.strictEqual(bad.post(req('val@example.test')).ok, false, 'non-https worksheet URL is a configuration error');
+  four_documents_are_delivered() {
+    const env = makeEnv();
+    const r = env.post({ op: 'confirm', token: flowToConfirm(env, 'teo@example.test') });
+    const guideMail = env.mails[1];
+    assert.match(guideMail.subject, /Tu guía/);
+    for (const w of ['Edición digital A4', 'Edición para móvil', 'para imprimir', 'rellenable']) assert.ok(guideMail.body.includes(w), w);
+    assert.ok(!/drive\.google|FAKE-/.test(guideMail.body + guideMail.htmlBody), 'no file location in the mail: only the personal page link');
+    const expect = { a4: 'Las-10-metricas_Luis-Guinea_edicion-digital-A4.pdf', movil: 'Las-10-metricas_Luis-Guinea_edicion-movil.pdf',
+      imprimir: 'Radiografia-mensual_hoja-para-imprimir.pdf', rellenable: 'Radiografia-mensual_hoja-rellenable.pdf' };
+    for (const [key, filename] of Object.entries(expect)) {
+      const d = env.post({ op: 'download', token: r.accessToken, file: key });
+      assert.strictEqual(d.ok, true, key); assert.strictEqual(d.filename, filename);
+      assert.strictEqual(d.url, 'https://drive.google.com/uc?export=download&id=' + env.props['FILE_' + key.toUpperCase() + '_ID']);
+    }
+    assert.deepStrictEqual(env.events().filter((e) => e.startsWith('download_')), ['download_a4', 'download_movil', 'download_imprimir', 'download_rellenable']);
+    assert.ok(!('download_count' in env.table('Suscriptores')[0]), 'downloads are not tracked per person (aggregate events only)');
+    assert.ok(env.table('Eventos').filter((e) => e.event.startsWith('download_')).every((e) => e.utm_campaign === 'trampa-wrapped-2026'), 'attribution kept');
+  },
+
+  download_rules() {
+    const env = makeEnv({ props: { FILE_RELLENABLE_ID: '', MAX_DOWNLOADS_PER_HOUR: '3' } });
+    const r = env.post({ op: 'confirm', token: flowToConfirm(env, 'ugo@example.test') });
+    assert.deepStrictEqual(r.files, ['a4', 'movil', 'imprimir'], 'a document without an id is simply not offered');
+    assert.ok(!/rellenable/.test(env.mails[1].body));
+    const bad = (body, error) => assert.deepStrictEqual(env.post(body), { ok: false, error }, JSON.stringify(body));
+    bad({ op: 'download', token: r.accessToken, file: 'rellenable' }, 'file_unavailable');
+    bad({ op: 'download', token: r.accessToken, file: '../secreto' }, 'invalid_file');
+    bad({ op: 'download', token: r.accessToken }, 'invalid_file');
+    bad({ op: 'download', token: r.unsubscribeToken, file: 'a4' }, 'invalid_token');
+    bad({ op: 'download', token: r.accessToken.slice(0, 33) + '0'.repeat(64), file: 'a4' }, 'invalid_token');
+    bad({ op: 'download', token: r.accessToken, file: 'a4', id: 'x' }, 'invalid_request');
+    for (let i = 0; i < 3; i++) assert.strictEqual(env.post({ op: 'download', token: r.accessToken, file: 'a4' }).ok, true);
+    bad({ op: 'download', token: r.accessToken, file: 'a4' }, 'rate_limited');
+    env.advance(3600000);
+    assert.strictEqual(env.post({ op: 'download', token: r.accessToken, file: 'a4' }).ok, true, 'limit resets after an hour');
+    // A pending (unconfirmed) person cannot download even with a correctly signed token.
+    flowToConfirm(env, 'pendiente@example.test');
+    const id = env.table('Suscriptores').find((s) => s.status === 'pending').id;
+    bad({ op: 'download', token: env.ctx.signedToken_(env.ctx.loadConfig_(), 'access', id), file: 'a4' }, 'invalid_token');
+    // Erasure revokes access.
+    env.post({ op: 'erase', token: r.unsubscribeToken, confirm: true });
+    bad({ op: 'download', token: r.accessToken, file: 'a4' }, 'invalid_token');
+    bad({ op: 'access', token: r.accessToken }, 'invalid_token');
+    // Malformed ids are a configuration error, never a link.
+    assert.strictEqual(makeEnv({ props: { FILE_A4_ID: 'https://evil.example/x' } }).post(req('v@example.test')).error, 'not_configured');
+  },
+
+  access_link_expires_and_renews() {
+    const env = makeEnv({ props: { ACCESS_DAYS: '30' } });
+    const r = env.post({ op: 'confirm', token: flowToConfirm(env, 'vera@example.test') });
+    assert.strictEqual(r.accessDays, 30);
+    env.advance(31 * 86400000);
+    assert.deepStrictEqual(env.post({ op: 'access', token: r.accessToken }), { ok: false, error: 'access_expired' });
+    assert.deepStrictEqual(env.post({ op: 'download', token: r.accessToken, file: 'a4' }), { ok: false, error: 'access_expired' });
+    // Asking again sends a new confirmation link; confirming it renews access and redelivers the guide.
+    env.post(req('vera@example.test'));
+    const again = env.post({ op: 'confirm', token: env.linkFrom('vera@example.test', 'confirmar') });
+    assert.strictEqual(again.firstConfirmation, false);
+    assert.strictEqual(env.post({ op: 'download', token: again.accessToken, file: 'movil' }).ok, true);
+    const forever = makeEnv({ props: { ACCESS_DAYS: '0' } });
+    const f = forever.post({ op: 'confirm', token: flowToConfirm(forever, 'w@example.test') });
+    forever.advance(800 * 86400000);
+    assert.strictEqual(forever.post({ op: 'access', token: f.accessToken }).ok, true, 'ACCESS_DAYS=0 disables expiry');
+  },
+
+  delivery_failures_are_counted() {
+    const env = makeEnv();
+    const tok = flowToConfirm(env, 'xavi@example.test');
+    env.mailError = 'Service unavailable';
+    const r = env.post({ op: 'confirm', token: tok });
+    assert.strictEqual(r.ok, true, 'the page still offers the downloads');
+    assert.strictEqual(r.guideMail, 'failed');
+    assert.ok(env.events().includes('guide_delivery_failed'));
+    assert.ok(!env.events().includes('guide_delivered'));
+    const v = makeEnv(); v.mailError = 'boom';
+    v.post(req('yago@example.test'));
+    assert.deepStrictEqual(v.events(), ['guide_request', 'verification_failed']);
+    v.ctx.actualizarInforme();
+    const rep = env.ctx.actualizarInforme() && env.book.Informe;
+    assert.ok(rep[0].includes('% entrega correcta'));
+  },
+
+  no_promotional_mail_without_consent() {
+    const env = makeEnv();
+    env.post({ op: 'confirm', token: flowToConfirm(env, 'zoe@example.test') });
+    env.post({ op: 'confirm', token: flowToConfirm(env, 'abel@example.test', { earlyReader: true, consentVersion: V }) });
+    const u = env.linkFrom('abel@example.test', 'baja');
+    env.post({ op: 'unsubscribe', token: u });
+    assert.deepStrictEqual(env.table('Correos').filter((m) => m.kind === 'welcome').length, 1, 'only the person who opted in got a welcome');
+    assert.ok(env.mails.filter((m) => m.to === 'zoe@example.test').every((m) => !/lector anticipado|lectores anticipados/i.test(m.subject)));
+    // Export for any future mailing contains only active early readers: never guide-only people, never withdrawn ones.
+    assert.strictEqual(env.ctx.exportarLectores(), 0);
+    // CORREO 04 exists only as a template: no operation sends it.
+    const src = require('fs').readFileSync(require('path').join(__dirname, '..', '..', 'apps-script-trampa', 'Code.gs'), 'utf8');
+    assert.strictEqual((src.match(/feedbackMail_\(/g) || []).length, 1, 'feedbackMail_ is defined and never called');
+    const tpl = env.ctx.feedbackMail_(env.ctx.loadConfig_(), env.table('Suscriptores')[1]);
+    assert.ok(tpl.body.includes('¿qué es lo que más te preocupa de tu proyecto musical ahora mismo?'));
+    assert.ok(/baja\/#baja=/.test(tpl.body), 'the template carries the unsubscribe link');
+  },
+
+  data_subject_export() {
+    const env = makeEnv();
+    env.post({ op: 'confirm', token: flowToConfirm(env, 'bruno@example.test', { earlyReader: true, consentVersion: V }) });
+    const out = JSON.parse(env.ctx.exportarDatosDe(' Bruno@Example.test '));
+    assert.strictEqual(out.found, true);
+    assert.strictEqual(out.record.email, 'bruno@example.test');
+    assert.ok(!('confirm_hash' in out.record), 'no secret material in the export');
+    assert.deepStrictEqual(out.consents.map((c) => c.action), ['guide_requested', 'early_reader_requested', 'email_verified', 'early_reader_confirmed']);
+    assert.deepStrictEqual(out.mails.map((m) => m.kind), ['verification', 'guide', 'welcome']);
+    assert.deepStrictEqual(JSON.parse(env.ctx.exportarDatosDe('nadie@example.test')), { email: 'nadie@example.test', found: false });
+  },
+
+  owner_handles_requests_by_email() {
+    const env = makeEnv();
+    const r = env.post({ op: 'confirm', token: flowToConfirm(env, 'carla@example.test', { earlyReader: true, consentVersion: V }) });
+    assert.strictEqual(env.ctx.bajaDe('Carla@Example.test'), 'unsubscribed');
+    assert.strictEqual(env.ctx.bajaDe('carla@example.test'), 'not_subscribed');
+    assert.strictEqual(env.post({ op: 'access', token: r.accessToken }).ok, true, 'withdrawing news keeps the guide');
+    assert.strictEqual(env.ctx.borrarDatosDe('carla@example.test'), 'erased');
+    assert.ok(!JSON.stringify(env.table('Suscriptores')).includes('carla@'));
+    assert.strictEqual(env.post({ op: 'download', token: r.accessToken, file: 'a4' }).error, 'invalid_token');
+    assert.deepStrictEqual(env.table('Consentimientos').slice(-2).map((c) => c.action + '/' + c.via), ['consent_withdrawn/owner_request', 'data_erased/owner_request']);
+    assert.strictEqual(env.ctx.borrarDatosDe('nadie@example.test'), 'not_found');
   },
 
   no_guide_configured_yet() {
-    const env = makeEnv({ props: { GUIDE_URL: '' } });
+    const env = makeEnv({ props: { FILE_A4_ID: '', FILE_MOVIL_ID: '' } });
     const r = env.post({ op: 'confirm', token: flowToConfirm(env, 'sol@example.test') });
     assert.strictEqual(r.status, 'confirmed'); assert.strictEqual(r.guideAvailable, false); assert.strictEqual(r.guideMail, 'pending_guide');
-    assert.strictEqual(r.guideUrl, undefined);
+    assert.deepStrictEqual(r.files, []);
     assert.deepStrictEqual(env.post({ op: 'access', token: r.accessToken }), { ok: false, error: 'guide_unavailable' });
   },
 };

@@ -17,8 +17,29 @@ PAGES = (
 ASSETS = (
     "css/trampa.css",
     "js/trampa.js",
-    "assets/images/trampa-og.jpg",
-    "assets/images/trampa-guia-portada.webp",
-    "assets/images/trampa-guia-metricas.webp",
-    "assets/images/trampa-guia-radiografia.webp",
+    "assets/images/trampa-10-metricas-og.jpg",
+    "assets/images/trampa-10-metricas-portada-720.webp",
+    "assets/images/trampa-10-metricas-portada-1080.webp",
+    "assets/images/trampa-10-metricas-pliegos.webp",
+    "assets/images/moctezuma-music-logo-negativo.png",
+    "fonts/newsreader-300.woff2",
+    "fonts/newsreader-400.woff2",
+    "fonts/newsreader-600.woff2",
+    "fonts/newsreader-300-italic.woff2",
+    "fonts/newsreader-400-italic.woff2",
+    "fonts/montserrat-500.woff2",
+    "fonts/montserrat-700.woff2",
+    "fonts/montserrat-800.woff2",
+    "fonts/OFL-Newsreader.txt",
+    "fonts/OFL-Montserrat.txt",
+)
+
+# Image-rights release gate (Mission 009). The landing shows the cover (photograph V9351, session «Calor Latino_Valerie»)
+# and two spreads of the A4 edition that contain photographs whose authorship or publication permission is still open
+# (16_Final_Editorial_Production/13_Aprobacion/DERECHOS_DE_IMAGEN_PENDIENTES.md: R1 Valerie session, R2 own photos).
+# Approval of the design is not approval of the rights. Each entry is removed only when its written permission or
+# confirmed authorship is on file; tests/test_trampa.py refuses a published build while this tuple is not empty.
+RIGHTS_PENDING = (
+    "R1: Valerie session photographer + written permission (V9312, V9329, V9347, V9351 cover, V9454)",
+    "R2: authorship of own photographs P03, P06, P07, P10, P11, P14, P15, P16",
 )

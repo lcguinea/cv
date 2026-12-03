@@ -148,6 +148,13 @@
   }
 
   // ---------- confirmation and guide ----------
+  var DOWNLOAD_ERRORS = {
+    file_unavailable: 'Este documento no está disponible ahora mismo. Inténtalo más tarde.',
+    rate_limited: 'Has hecho muchas descargas seguidas. Espera un rato y vuelve a intentarlo.',
+    invalid_token: 'Tu enlace ya no es válido. Pide la guía de nuevo desde la página de la guía.',
+    access_expired: 'Tu enlace ha caducado. Pide la guía de nuevo para recibir uno nuevo.'
+  };
+
   function guidePage() {
     var root = document.getElementById('guide-panel');
     var setState = stateSwitcher(root);
@@ -158,25 +165,38 @@
     post({ op: op, token: tok.token }).then(function (res) {
       if (!res || !res.ok) {
         var code = res && res.error;
-        setState(code === 'expired' ? 'expired' : code === 'invalid_token' ? 'invalid' : code === 'guide_unavailable' ? 'unavailable' : 'error');
+        setState({ expired: 'expired', access_expired: 'access_expired', invalid_token: 'invalid', guide_unavailable: 'unavailable' }[code] || 'error');
         return;
       }
-      if (!res.guideUrl) { setState('unavailable'); return; }
-      var dl = document.getElementById('guide-download');
-      dl.href = res.guideUrl;
-      var ws = document.getElementById('worksheet-link');
-      if (ws && typeof res.worksheetUrl === 'string' && /^https:\/\//.test(res.worksheetUrl)) {
-        document.getElementById('worksheet-download').href = res.worksheetUrl;
-        ws.hidden = false;
-      }
-      if (op === 'confirm') {
-        // From the confirmation page the download itself counts as a guide access.
-        dl.addEventListener('click', function () {
-          try { fetch(api, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, credentials: 'omit', keepalive: true,
-            body: JSON.stringify({ op: 'access', token: res.accessToken }) }).catch(function () {}); } catch (e) { /* best effort */ }
-        }, { once: true });
+      var files = Array.isArray(res.files) ? res.files : [];
+      if (!res.guideAvailable || !files.length) { setState('unavailable'); return; }
+      // Only the documents the backend offers are shown; their links are asked for one by one, at click time.
+      Array.prototype.forEach.call(root.querySelectorAll('[data-file]'), function (li) {
+        li.hidden = files.indexOf(li.getAttribute('data-file')) === -1;
+      });
+      Array.prototype.forEach.call(root.querySelectorAll('[data-download]'), function (btn) {
+        var status = btn.parentNode.querySelector('.dl-status');
+        btn.addEventListener('click', function () {
+          var key = btn.getAttribute('data-download');
+          btn.disabled = true; btn.setAttribute('aria-busy', 'true'); status.textContent = '';
+          post({ op: 'download', token: res.accessToken, file: key }).then(function (r) {
+            if (r && r.ok && typeof r.url === 'string' && /^https:\/\/drive\.google\.com\//.test(r.url)) {
+              window.trampaDownloads = (window.trampaDownloads || []).concat([key]);
+              window.location.assign(r.url); // the file is served as an attachment: the page stays where it is
+              return;
+            }
+            status.textContent = DOWNLOAD_ERRORS[r && r.error] || message(r && r.error);
+          }).catch(function () { status.textContent = MESSAGES.network; })
+            .then(function () { btn.disabled = false; btn.removeAttribute('aria-busy'); });
+        });
+      });
+      if (res.accessDays > 0) {
+        var days = document.getElementById('access-days');
+        days.textContent = 'Tu enlace personal de descarga funciona durante ' + res.accessDays + ' días. Si caduca, pide la guía otra vez con el mismo correo.';
+        days.hidden = false;
       }
       document.getElementById('guide-mail-note').hidden = !(op === 'confirm' && res.guideMail === 'sent');
+      document.getElementById('guide-mail-failed').hidden = !(op === 'confirm' && res.guideMail === 'failed');
       var upsell = document.getElementById('early-upsell');
       var already = document.getElementById('early-already');
       upsell.hidden = !!res.earlyReader;

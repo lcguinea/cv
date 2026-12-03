@@ -19,7 +19,8 @@ function makeEnv(opts = {}) {
     now: opts.now || Date.parse('2026-12-03T09:00:00Z'),
     props: Object.assign({
       SHEET_ID: 'sheet-trampa', HMAC_SECRET: 'f'.repeat(16) + crypto.randomBytes(24).toString('hex'),
-      GUIDE_URL: 'https://drive.google.com/file/d/FAKE-GUIDE-ID/view', MAIL_MODE: 'live',
+      FILE_A4_ID: 'FAKE-A4-ID-000000000000000', FILE_MOVIL_ID: 'FAKE-MOVIL-ID-0000000000000',
+      FILE_IMPRIMIR_ID: 'FAKE-IMPRIMIR-ID-0000000000', FILE_RELLENABLE_ID: 'FAKE-RELLENABLE-ID-00000000', MAIL_MODE: 'live',
     }, opts.props),
     book: {}, mails: [], cache: {}, lockHeld: false, mailError: null, mailQuota: 100, sheetError: null, triggers: [],
   };

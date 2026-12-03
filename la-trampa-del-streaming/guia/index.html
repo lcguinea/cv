@@ -1,8 +1,8 @@
 <!doctype html>
 <html lang="es">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Tu guía · La Trampa del Streaming</title>
+<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tu guía · Las 10 métricas · Luis Guinea</title>
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
 <link rel="icon" href="data:,">
@@ -11,18 +11,34 @@
 </head>
 <body data-page="guia">
 <a class="skip-link" href="#content">Saltar al contenido</a>
-<header class="t-header"><div class="wrap"><a class="t-brand" href="../">LUIS GUINEA <span>/ La Trampa del Streaming</span></a></div></header>
+<header class="t-header"><div class="wrap"><a class="t-logo" href="../"><img src="../../assets/images/moctezuma-music-logo-negativo.png" alt="Moctezuma Music · Volver a la página de la guía" width="1300" height="259"></a></div></header>
 <main id="content" class="page"><div class="wrap"><div id="guide-panel" class="panel" aria-live="polite">
  <div data-state="loading"><p class="kicker">Un momento</p><h1>Comprobando tu enlace…</h1></div>
  <div data-state="ready" hidden>
-  <p class="kicker">Correo confirmado</p>
-  <h1>Aquí tienes tu guía</h1>
-  <p>«Las 10 métricas que todo artista independiente debería medir», en PDF.</p>
-  <p><a id="guide-download" class="btn" href="#" target="_blank" rel="noopener noreferrer">Descargar la guía (PDF)</a></p>
-  <p id="worksheet-link" hidden><a id="worksheet-download" href="#" target="_blank" rel="noopener noreferrer">Radiografía mensual en PDF rellenable</a> <span class="muted">· para completarla en tu ordenador</span></p>
-  <p id="guide-mail-note" class="muted" hidden>También te la hemos enviado por correo para que la tengas a mano.</p>
-  <section id="early-upsell" class="form-card" style="margin-top:2.5rem" aria-labelledby="early-t" hidden>
-   <h2 id="early-t" style="font-size:1.9rem">¿Quieres ser lector anticipado?</h2>
+  <p class="kicker">Correo confirmado · Guía gratuita</p>
+  <h1>Tu guía está lista</h1>
+  <p>«Las 10 métricas que todo artista independiente debería medir», de Luis Guinea. Descarga lo que necesites; puedes volver a esta página desde el enlace de tu correo.</p>
+  <p id="guide-mail-note" class="muted" hidden>También te hemos enviado el enlace por correo para que lo tengas a mano.</p>
+  <p id="guide-mail-failed" class="muted" hidden>No hemos podido enviarte el correo con el enlace. Puedes descargar todo desde aquí ahora.</p>
+
+  <h2 class="group-t">La guía</h2>
+  <ul class="downloads" id="downloads-guide">
+   <li data-file="a4" hidden><div><h3>Edición digital A4</h3><p>La maqueta completa, para leer en el ordenador o la tableta, o para imprimir.</p><p class="meta">PDF · 31 páginas · 5,7 MB</p></div>
+    <button class="btn" type="button" data-download="a4">Descargar A4</button><p class="dl-status" role="status" aria-live="polite"></p></li>
+   <li data-file="movil" hidden><div><h3>Edición para móvil</h3><p>El mismo contenido, recompuesto en una sola columna con el texto más grande, para leer en el teléfono.</p><p class="meta">PDF · 38 páginas · 3,4 MB</p></div>
+    <button class="btn" type="button" data-download="movil">Descargar edición móvil</button><p class="dl-status" role="status" aria-live="polite"></p></li>
+  </ul>
+  <h2 class="group-t">Hojas de trabajo · Radiografía mensual de tu proyecto</h2>
+  <ul class="downloads" id="downloads-sheets">
+   <li data-file="imprimir" hidden><div><h3>Para imprimir</h3><p>La hoja del método de revisión mensual, para rellenarla a mano.</p><p class="meta">PDF · 2 páginas · 45 KB</p></div>
+    <button class="btn btn-ghost" type="button" data-download="imprimir">Descargar para imprimir</button><p class="dl-status" role="status" aria-live="polite"></p></li>
+   <li data-file="rellenable" hidden><div><h3>Rellenable</h3><p>La misma hoja con campos para completarla en el ordenador con Adobe Acrobat Reader, Vista Previa u otro lector que admita formularios.</p><p class="meta">PDF rellenable · 2 páginas · 76 KB</p></div>
+    <button class="btn btn-ghost" type="button" data-download="rellenable">Descargar rellenable</button><p class="dl-status" role="status" aria-live="polite"></p></li>
+  </ul>
+  <p id="access-days" class="muted spaced" hidden></p>
+
+  <section id="early-upsell" class="aside-book" aria-labelledby="early-t" hidden>
+   <h2 id="early-t">¿Quieres ser lector anticipado?</h2>
    <p>Estoy escribiendo <strong>La Trampa del Streaming</strong>. Si te interesa, te escribiré cuando haya avances y cuando sepa cuándo y cómo podrás leerlo. Es opcional: la guía ya es tuya.</p>
    <form id="early-form" novalidate>
     <div class="check"><input id="e-consent" type="checkbox"><label for="e-consent">Acepto recibir por correo noticias sobre el libro. Puedo darme de baja en cualquier momento. <a href="../privacidad/">Privacidad</a>.</label></div>
@@ -30,18 +46,24 @@
     <p id="early-status" class="form-status" role="status" aria-live="polite"></p>
    </form>
   </section>
-  <section id="early-already" class="success" style="margin-top:2.5rem" hidden>
-   <h2 style="font-size:1.9rem">Estás en la lista de lectores anticipados</h2>
+  <section id="early-already" class="aside-book" hidden>
+   <h2>Estás en la lista de lectores anticipados</h2>
    <p>Gracias. Te escribiré cuando haya novedades del libro. Cada correo incluye un enlace para darte de baja.</p>
   </section>
+  <section class="aside-book" aria-labelledby="libro-t">
+   <p class="kicker">El libro</p>
+   <h2 id="libro-t">La Trampa del Streaming</h2>
+   <p>Esta guía es una primera aproximación al libro que estoy escribiendo, sobre expectativas, identidad, autonomía y sostenibilidad en la industria musical. Está en proceso de escritura y todavía no tiene fecha. <a href="../#libro">Leer más sobre el libro</a>.</p>
+  </section>
  </div>
- <div data-state="expired" hidden><p class="kicker">Enlace caducado</p><h1>Este enlace ha caducado</h1><p>Los enlaces de confirmación duran 48 horas. Pide la guía de nuevo y te enviaremos uno nuevo.</p><p><a class="btn" href="../#guia">Pedir la guía de nuevo</a></p></div>
- <div data-state="invalid" hidden><p class="kicker">Enlace no válido</p><h1>No reconocemos este enlace</h1><p>Puede que esté incompleto. Abre el enlace directamente desde el último correo que te enviamos o pide la guía de nuevo.</p><p><a class="btn" href="../#guia">Pedir la guía</a></p></div>
+ <div data-state="expired" hidden><p class="kicker">Enlace caducado</p><h1>Este enlace de confirmación ha caducado</h1><p>Los enlaces de confirmación duran 48 horas. Pide la guía de nuevo y te enviaremos uno nuevo.</p><p><a class="btn" href="../#guia">Pedir la guía de nuevo</a></p></div>
+ <div data-state="access_expired" hidden><p class="kicker">Enlace caducado</p><h1>Tu enlace de descarga ha caducado</h1><p>Por seguridad, los enlaces de descarga tienen una validez limitada. Pide la guía otra vez con el mismo correo: al confirmarlo tendrás un enlace nuevo. No hace falta volver a apuntarse a nada.</p><p><a class="btn" href="../#guia">Pedir un enlace nuevo</a></p></div>
+ <div data-state="invalid" hidden><p class="kicker">Enlace no válido</p><h1>No reconocemos este enlace</h1><p>Puede que esté incompleto o que hayas borrado tus datos. Abre el enlace directamente desde el último correo que te enviamos o pide la guía de nuevo.</p><p><a class="btn" href="../#guia">Pedir la guía</a></p></div>
  <div data-state="missing" hidden><p class="kicker">Guía gratuita</p><h1>Pide tu guía</h1><p>Para descargar la guía necesitas el enlace que te enviamos por correo.</p><p><a class="btn" href="../#guia">Ir a la guía gratuita</a></p></div>
  <div data-state="unavailable" hidden><p class="kicker">Guía</p><h1>La guía no está disponible ahora mismo</h1><p>Tu correo está confirmado. Inténtalo de nuevo más tarde con el enlace de tu correo.</p></div>
  <div data-state="error" hidden><p class="kicker">Error</p><h1>Algo ha fallado</h1><p>No hemos podido comprobar tu enlace. Revisa tu conexión y vuelve a abrir el enlace del correo en unos minutos.</p></div>
 </div></div></main>
-<footer class="t-footer"><div class="wrap"><p>© Luis Guinea · La Trampa del Streaming</p><ul><li><a href="../">El libro</a></li><li><a href="../privacidad/">Privacidad</a></li></ul></div></footer>
+<footer class="t-footer"><div class="wrap"><div><p>Luis Guinea · Una publicación de Moctezuma Music</p><ul><li><a href="../">La guía</a></li><li><a href="../privacidad/">Privacidad</a></li></ul></div></div></footer>
 <script src="../../js/trampa.js"></script>
 </body>
 </html>

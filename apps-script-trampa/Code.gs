@@ -8,7 +8,9 @@
  *   request      formulario de la landing → registro «pending» + correo con enlace de confirmación (#confirmar=)
  *   confirm      el enlace demuestra que la persona lee ese buzón → guía entregada (página + correo) y, si lo pidió,
  *                alta como lector anticipado (consentimiento confirmado)
- *   access       enlace de la guía (#acceso=) → cuenta el acceso y devuelve la URL de descarga
+ *   access       enlace de la guía (#acceso=) → cuenta el acceso y dice qué documentos hay disponibles
+ *   download     petición de un documento concreto (a4, movil, imprimir, rellenable) → cuenta la descarga y devuelve
+ *                su enlace. Los enlaces de Drive no aparecen ni en la página ni en los correos hasta este momento.
  *   early_reader alta opcional como lector anticipado después de recibir la guía
  *   unsubscribe  baja de las comunicaciones del libro (#baja=)
  *   erase        supresión de los datos personales (mismo enlace de baja)
@@ -35,17 +37,32 @@ var UTM_RE = /^[a-z0-9._-]{1,60}$/;
 // Versiones de los textos que la persona ve al dar su consentimiento. Cambiar el texto obliga a cambiar la versión,
 // y el registro de consentimientos guarda la versión aceptada.
 var CONSENT_VERSIONS = ['lectores-2026-12-02-v1'];
-var PRIVACY_VERSION = 'privacidad-2026-12-02-borrador';
+var PRIVACY_VERSION = 'privacidad-2026-12-03-borrador-v2';
+
+// Los cuatro documentos de la primera edición (Misión 009). Cada uno es un archivo de Drive compartido solo por enlace,
+// dentro de una carpeta de entrega que no contiene nada más. El script nunca abre Drive (sin permiso de Drive): solo
+// guarda el id del archivo en una Script Property y entrega el enlace de descarga a quien tiene un enlace de acceso
+// válido. La primera edición está congelada (MANIFEST_SHA256.txt): los nombres son los del paquete de lanzamiento.
+var FILES = {
+  a4: { prop: 'FILE_A4_ID', filename: 'Las-10-metricas_Luis-Guinea_edicion-digital-A4.pdf', event: 'download_a4' },
+  movil: { prop: 'FILE_MOVIL_ID', filename: 'Las-10-metricas_Luis-Guinea_edicion-movil.pdf', event: 'download_movil' },
+  imprimir: { prop: 'FILE_IMPRIMIR_ID', filename: 'Radiografia-mensual_hoja-para-imprimir.pdf', event: 'download_imprimir' },
+  rellenable: { prop: 'FILE_RELLENABLE_ID', filename: 'Radiografia-mensual_hoja-rellenable.pdf', event: 'download_rellenable' }
+};
+var FILE_KEYS = ['a4', 'movil', 'imprimir', 'rellenable'];
+var DRIVE_ID_RE = /^[A-Za-z0-9_-]{20,100}$/;
 
 // Eventos que puede enviar el navegador (anónimos). Los demás solo los registra el servidor.
 var CLIENT_EVENTS = ['landing_view', 'cta_primary_click', 'cta_secondary_click'];
-var SERVER_EVENTS = ['guide_request', 'guide_request_repeat', 'email_confirmed', 'guide_delivered', 'guide_access',
+var SERVER_EVENTS = ['guide_request', 'guide_request_repeat', 'verification_failed', 'email_confirmed', 'guide_delivered',
+  'guide_delivery_failed', 'guide_access', 'download_a4', 'download_movil', 'download_imprimir', 'download_rellenable',
   'early_reader_subscribed', 'unsubscribe', 'erase'];
 
 var FIELDS = {
   request: ['op', 'requestId', 'email', 'name', 'earlyReader', 'consentVersion', 'website', 'utm'],
   confirm: ['op', 'token'],
   access: ['op', 'token'],
+  download: ['op', 'token', 'file'],
   early_reader: ['op', 'token', 'consent', 'consentVersion'],
   unsubscribe: ['op', 'token'],
   erase: ['op', 'token', 'confirm'],
@@ -64,7 +81,7 @@ var SUB_COLS = ['id', 'email', 'name', 'status', 'created_at', 'updated_at', 'co
   'confirm_hash', 'confirm_expires', 'last_mail_at', 'mail_day', 'mail_day_count',
   'early_reader', 'early_reader_at', 'early_reader_version', 'welcome_sent_at',
   'guide_delivered_at', 'guide_first_access_at', 'guide_access_count', 'unsubscribed_at', 'erased_at',
-  'utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'];
+  'utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'access_renewed_at'];
 var CONSENT_COLS = ['timestamp', 'subscriber_id', 'action', 'purpose', 'legal_basis', 'text_version', 'via'];
 var EVENT_COLS = ['date', 'event', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'];
 var MAIL_COLS = ['timestamp', 'subscriber_id', 'kind', 'result'];
@@ -76,6 +93,8 @@ var DEFAULTS = {
   SENDER_NAME: 'Luis Guinea',
   REPLY_TO: '',
   CONFIRM_HOURS: '48',
+  ACCESS_DAYS: '365',
+  MAX_DOWNLOADS_PER_HOUR: '20',
   MAX_MAILS_PER_ADDRESS_DAY: '3',
   MIN_MINUTES_BETWEEN_MAILS: '2',
   MAX_REQUESTS_PER_HOUR: '120',
@@ -92,15 +111,15 @@ function loadConfig_() {
   var cfg = {
     sheetId: p.getProperty('SHEET_ID'),
     secret: p.getProperty('HMAC_SECRET'),
-    guideUrl: p.getProperty('GUIDE_URL'),
-    // Optional second file: the fillable «Radiografía mensual» PDF. Empty = not offered (mails and pages stay as before).
-    worksheetUrl: p.getProperty('WORKSHEET_URL'),
+    files: {},
     siteUrl: get('SITE_URL'),
     mailMode: get('MAIL_MODE'),
     allowlist: String(get('MAIL_ALLOWLIST') || '').split(',').map(function (s) { return s.trim().toLowerCase(); }).filter(String),
     senderName: get('SENDER_NAME'),
     replyTo: get('REPLY_TO'),
     confirmHours: Number(get('CONFIRM_HOURS')),
+    accessDays: Number(get('ACCESS_DAYS')),
+    maxDownloadsHour: Number(get('MAX_DOWNLOADS_PER_HOUR')),
     maxMailsDay: Number(get('MAX_MAILS_PER_ADDRESS_DAY')),
     minMinutesBetween: Number(get('MIN_MINUTES_BETWEEN_MAILS')),
     maxRequestsHour: Number(get('MAX_REQUESTS_PER_HOUR')),
@@ -112,8 +131,16 @@ function loadConfig_() {
   if (['off', 'allowlist', 'live'].indexOf(cfg.mailMode) === -1) throw new Error('not_configured');
   // https only; plain http is accepted solely for the local test server (tools/trampa_dev_server.js).
   if (!/^(https:\/\/|http:\/\/127\.0\.0\.1:\d+\/)/.test(cfg.siteUrl) || !/\/$/.test(cfg.siteUrl)) throw new Error('not_configured');
-  if (cfg.guideUrl && !/^https:\/\//.test(cfg.guideUrl)) throw new Error('not_configured');
-  if (cfg.worksheetUrl && !/^https:\/\//.test(cfg.worksheetUrl)) throw new Error('not_configured');
+  if (!(cfg.accessDays >= 0) || !(cfg.maxDownloadsHour >= 1)) throw new Error('not_configured');
+  // Un documento sin id simplemente no se ofrece; un id con forma rara es un error de configuración, no un enlace.
+  FILE_KEYS.forEach(function (k) {
+    var id = p.getProperty(FILES[k].prop);
+    if (id === null || id === undefined || id === '') return;
+    if (!DRIVE_ID_RE.test(id)) throw new Error('not_configured');
+    cfg.files[k] = id;
+  });
+  // La guía está disponible si hay al menos una de las dos ediciones.
+  cfg.guideAvailable = !!(cfg.files.a4 || cfg.files.movil);
   return cfg;
 }
 
@@ -293,13 +320,13 @@ function esc_(s) {
 }
 
 function htmlMail_(paragraphs, button, footer) {
-  var p = paragraphs.map(function (t) { return '<p style="margin:0 0 16px;font:16px/1.55 Georgia,serif;color:#171717">' + esc_(t) + '</p>'; }).join('');
-  var b = button ? '<p style="margin:24px 0"><a href="' + esc_(button.href) + '" style="display:inline-block;background:#2D6A45;color:#F3F0E8;' +
-    'font:600 16px/1 Arial,sans-serif;padding:14px 22px;border-radius:2px;text-decoration:none">' + esc_(button.label) + '</a></p>' : '';
-  var f = footer.map(function (t) { return '<p style="margin:0 0 8px;font:13px/1.5 Arial,sans-serif;color:#5E5E5E">' + t + '</p>'; }).join('');
-  return '<div style="background:#F3F0E8;padding:32px 20px"><div style="max-width:560px;margin:0 auto">' +
-    '<p style="margin:0 0 24px;font:800 13px/1 Arial,sans-serif;letter-spacing:.12em;color:#171717">LA TRAMPA DEL STREAMING</p>' +
-    p + b + '<hr style="border:0;border-top:1px solid #D9D5CB;margin:28px 0 16px">' + f + '</div></div>';
+  var p = paragraphs.map(function (t) { return '<p style="margin:0 0 16px;font:16px/1.55 Georgia,serif;color:#0B1D45">' + esc_(t) + '</p>'; }).join('');
+  var b = button ? '<p style="margin:24px 0"><a href="' + esc_(button.href) + '" style="display:inline-block;background:#002E82;color:#FFFFFF;' +
+    'font:700 16px/1 Arial,sans-serif;padding:14px 22px;border-radius:2px;text-decoration:none">' + esc_(button.label) + '</a></p>' : '';
+  var f = footer.map(function (t) { return '<p style="margin:0 0 8px;font:13px/1.5 Arial,sans-serif;color:#5A6784">' + t + '</p>'; }).join('');
+  return '<div style="background:#FFFFFF;padding:32px 20px"><div style="max-width:560px;margin:0 auto">' +
+    '<p style="margin:0 0 24px;font:800 12px/1.4 Arial,sans-serif;letter-spacing:.14em;color:#002E82">LUIS GUINEA · LA TRAMPA DEL STREAMING</p>' +
+    p + b + '<hr style="border:0;border-top:1px solid #DBE3F0;margin:28px 0 16px">' + f + '</div></div>';
 }
 
 function greeting_(sub) { return sub.name ? 'Hola, ' + sub.name + ':' : 'Hola:'; }
@@ -314,28 +341,33 @@ function verificationMail_(cfg, sub, token) {
     subject: 'Confirma tu correo para recibir la guía',
     body: paras.join('\n\n') + '\n\n' + link + '\n\nEl enlace caduca en ' + cfg.confirmHours + ' horas.\n\n' + ignore + '\n\nLuis Guinea\n' + cfg.siteUrl,
     html: htmlMail_(paras, { href: link, label: 'Confirmar y recibir la guía' },
-      ['El enlace caduca en ' + cfg.confirmHours + ' horas.', esc_(ignore), 'Luis Guinea · <a href="' + esc_(cfg.siteUrl) + '" style="color:#2D6A45">' + esc_(cfg.siteUrl) + '</a>'])
+      ['El enlace caduca en ' + cfg.confirmHours + ' horas.', esc_(ignore), 'Luis Guinea · <a href="' + esc_(cfg.siteUrl) + '" style="color:#002E82">' + esc_(cfg.siteUrl) + '</a>'])
   };
 }
 
 function unsubscribeFooter_(cfg, sub) {
   var link = cfg.siteUrl + 'baja/#baja=' + signedToken_(cfg, 'unsub', sub.id);
-  return { text: 'Darte de baja o borrar tus datos: ' + link, html: 'Puedes <a href="' + esc_(link) + '" style="color:#2D6A45">darte de baja o borrar tus datos</a> cuando quieras.' };
+  return { text: 'Darte de baja o borrar tus datos: ' + link, html: 'Puedes <a href="' + esc_(link) + '" style="color:#002E82">darte de baja o borrar tus datos</a> cuando quieras.' };
 }
+
+var FILE_LINES = {
+  a4: 'Edición digital A4: para leer en el ordenador o la tableta, o para imprimir.',
+  movil: 'Edición para móvil: la misma guía, recompuesta para leerla en el teléfono.',
+  imprimir: 'Radiografía mensual para imprimir: la hoja de trabajo, para rellenarla a mano.',
+  rellenable: 'Radiografía mensual rellenable: la misma hoja, para completarla en el ordenador.'
+};
 
 function guideMail_(cfg, sub) {
   var link = cfg.siteUrl + 'guia/#acceso=' + signedToken_(cfg, 'access', sub.id);
-  var paras = [greeting_(sub), 'Aquí tienes «Las 10 métricas que todo artista independiente debería medir». Puedes descargarla desde este enlace siempre que la necesites:'];
+  var lines = FILE_KEYS.filter(function (k) { return cfg.files[k]; }).map(function (k) { return FILE_LINES[k]; });
+  var paras = [greeting_(sub), 'Aquí tienes «Las 10 métricas que todo artista independiente debería medir». En tu página de descarga encontrarás:']
+    .concat(lines.map(function (l) { return '· ' + l; }))
+    .concat(['Guarda este correo: el enlace es personal y te sirve durante ' + cfg.accessDays + ' días para volver a descargar los documentos.']);
   var footer = ['Recibes este correo porque pediste la guía en ' + esc_(cfg.siteUrl) + '.'];
-  var text = paras.join('\n\n') + '\n\n' + link;
-  if (cfg.worksheetUrl) {
-    text += '\n\nRadiografía mensual en PDF rellenable, para completarla en tu ordenador: ' + cfg.worksheetUrl;
-    footer.unshift('Radiografía mensual en PDF rellenable: <a href="' + esc_(cfg.worksheetUrl) + '" style="color:#2D6A45">descargar</a>.');
-  }
-  text += '\n\nLuis Guinea';
+  var text = paras.join('\n\n') + '\n\n' + link + '\n\nLuis Guinea';
   if (sub.early_reader === 'yes' || sub.early_reader === 'pending') { var u = unsubscribeFooter_(cfg, sub); footer.push(u.html); text += '\n\n' + u.text; }
   return { subject: 'Tu guía: Las 10 métricas que todo artista independiente debería medir', body: text,
-    html: htmlMail_(paras, { href: link, label: 'Descargar la guía (PDF)' }, footer) };
+    html: htmlMail_(paras, { href: link, label: 'Ir a mis descargas' }, footer) };
 }
 
 function welcomeMail_(cfg, sub) {
@@ -346,6 +378,23 @@ function welcomeMail_(cfg, sub) {
     'Te escribiré cuando haya avances que merezcan tu tiempo: cómo va el libro y cuándo y cómo podrás leerlo. Nada más. Si en algún momento ya no te interesa, puedes darte de baja con un clic.',
     'Si te apetece, responde a este correo y cuéntame qué es lo que más te preocupa de tu proyecto musical ahora mismo. Leo todas las respuestas.'];
   return { subject: 'Bienvenido a los lectores anticipados de La Trampa del Streaming',
+    body: paras.join('\n\n') + '\n\nLuis Guinea\n\n' + u.text,
+    html: htmlMail_(paras, null, ['Luis Guinea', u.html]) };
+}
+
+/**
+ * CORREO 04 · pregunta opcional a los lectores anticipados. SOLO PLANTILLA: ningún flujo lo envía. Está pensado para
+ * enviarlo a mano (o desde la herramienta de envío que el autor apruebe) únicamente a lectores anticipados con
+ * consentimiento activo, nunca a quien solo pidió la guía. Ver 17_Launch_Integration/05_Email/.
+ */
+function feedbackMail_(cfg, sub) {
+  var u = unsubscribeFooter_(cfg, sub);
+  var paras = [greeting_(sub),
+    'Te escribo porque te apuntaste como lector anticipado de La Trampa del Streaming.',
+    'Mientras sigo escribiendo, quiero hacerte una sola pregunta: ¿qué es lo que más te preocupa de tu proyecto musical ahora mismo?',
+    'Puedes responder a este correo con una frase o con todo lo que quieras contar. Leo todas las respuestas y me ayudan a decidir qué necesita el libro. No publicaré nada de lo que me cuentes sin pedirte permiso.',
+    'Si prefieres no responder, no pasa nada: seguirás recibiendo solo noticias del libro.'];
+  return { subject: 'Una pregunta para los lectores anticipados',
     body: paras.join('\n\n') + '\n\nLuis Guinea\n\n' + u.text,
     html: htmlMail_(paras, null, ['Luis Guinea', u.html]) };
 }
@@ -402,6 +451,7 @@ function handle_(cfg, raw) {
     case 'request': return requestGuide_(cfg, raw);
     case 'confirm': return confirm_(cfg, raw);
     case 'access': return access_(cfg, raw);
+    case 'download': return download_(cfg, raw);
     case 'early_reader': return earlyReader_(cfg, raw);
     case 'unsubscribe': return unsubscribe_(cfg, raw);
     case 'erase': return erase_(cfg, raw);
@@ -483,7 +533,11 @@ function requestGuide_(cfg, raw) {
     if (token) {
       var res = sendMail_(cfg, sub, 'verification', verificationMail_(cfg, sub, token));
       if (res !== 'failed') { noteMail_(cfg, sub); writeSub_(cfg, sub); }
-      else { cache.put('req:' + req.requestId, fp, 21600); return { ok: false, error: 'mail_failed' }; }
+      else {
+        logEvent_(cfg, 'verification_failed', req.utm);
+        cache.put('req:' + req.requestId, fp, 21600);
+        return { ok: false, error: 'mail_failed' };
+      }
     }
     // Misma respuesta exista o no la dirección, y también si se ha frenado un reenvío: no revela quién está apuntado.
     cache.put('req:' + req.requestId, fp, 21600);
@@ -493,13 +547,22 @@ function requestGuide_(cfg, raw) {
 
 // ---------- 2. confirmación del correo y entrega ----------
 
+/** Qué documentos están disponibles (solo las claves, nunca los enlaces). */
+function fileList_(cfg) { return FILE_KEYS.filter(function (k) { return !!cfg.files[k]; }); }
+
 function guideResponse_(cfg, sub, extra) {
-  var out = { ok: true, status: 'confirmed', earlyReader: sub.early_reader === 'yes', guideAvailable: !!cfg.guideUrl,
+  var out = { ok: true, status: 'confirmed', earlyReader: sub.early_reader === 'yes', guideAvailable: cfg.guideAvailable,
+    files: cfg.guideAvailable ? fileList_(cfg) : [], accessDays: cfg.accessDays,
     accessToken: signedToken_(cfg, 'access', sub.id), unsubscribeToken: signedToken_(cfg, 'unsub', sub.id) };
-  if (cfg.guideUrl) out.guideUrl = cfg.guideUrl;
-  if (cfg.guideUrl && cfg.worksheetUrl) out.worksheetUrl = cfg.worksheetUrl;
   for (var k in extra) out[k] = extra[k];
   return out;
+}
+
+/** El enlace de acceso dura ACCESS_DAYS desde la última confirmación (0 = sin caducidad). Pedir la guía otra vez lo renueva. */
+function accessExpired_(cfg, sub) {
+  if (!cfg.accessDays) return false;
+  var since = Date.parse(sub.access_renewed_at || sub.confirmed_at);
+  return !isFinite(since) || Date.now() > since + cfg.accessDays * 86400000;
 }
 
 function activateEarlyReader_(cfg, sub, version, via, basis) {
@@ -529,6 +592,7 @@ function confirm_(cfg, raw) {
     if (Date.now() > Date.parse(sub.confirm_expires)) return { ok: false, error: 'expired' };
 
     var first = sub.status !== 'confirmed';
+    sub.access_renewed_at = nowIso_();
     if (first) {
       sub.status = 'confirmed';
       sub.confirmed_at = nowIso_();
@@ -538,13 +602,13 @@ function confirm_(cfg, raw) {
     // Cada enlace de confirmación entrega la guía por correo una sola vez; volver a abrirlo solo muestra la descarga.
     var delivered = 'already';
     if (!used) {
-      if (cfg.guideUrl) {
+      if (cfg.guideAvailable) {
         var r = sendMail_(cfg, sub, 'guide', guideMail_(cfg, sub));
         delivered = r;
         if (r === 'sent') {
           if (!sub.guide_delivered_at) sub.guide_delivered_at = nowIso_();
           logEvent_(cfg, 'guide_delivered', utmOf_(sub));
-        }
+        } else if (r === 'failed') logEvent_(cfg, 'guide_delivery_failed', utmOf_(sub));
       } else delivered = 'pending_guide';
       sub.confirm_hash = 'used:' + stored;
     }
@@ -565,12 +629,38 @@ function access_(cfg, raw) {
   return withLock_(function () {
     var sub = findSub_(cfg, function (s) { return s.id === tok.id; });
     if (!sub || sub.status !== 'confirmed') return { ok: false, error: 'invalid_token' };
-    if (!cfg.guideUrl) return { ok: false, error: 'guide_unavailable' };
+    if (accessExpired_(cfg, sub)) return { ok: false, error: 'access_expired' };
+    if (!cfg.guideAvailable) return { ok: false, error: 'guide_unavailable' };
     if (!sub.guide_first_access_at) sub.guide_first_access_at = nowIso_();
     sub.guide_access_count = Number(sub.guide_access_count || 0) + 1;
     writeSub_(cfg, sub);
     logEvent_(cfg, 'guide_access', utmOf_(sub));
     return guideResponse_(cfg, sub, {});
+  });
+}
+
+// ---------- 3b. descarga de un documento ----------
+
+/**
+ * Devuelve el enlace de descarga directa de Drive de un documento. Es una «petición de descarga» verificada (token
+ * firmado, correo confirmado, enlace vigente): no podemos saber si el archivo terminó de descargarse. Límite por
+ * persona y hora (MAX_DOWNLOADS_PER_HOUR) para frenar un enlace reenviado o automatizado.
+ */
+function download_(cfg, raw) {
+  var tok = parseToken_(raw.token);
+  if (!tok || !checkSigned_(cfg, 'access', tok)) return { ok: false, error: 'invalid_token' };
+  if (typeof raw.file !== 'string' || FILE_KEYS.indexOf(raw.file) === -1) return { ok: false, error: 'invalid_file' };
+  return withLock_(function () {
+    var sub = findSub_(cfg, function (s) { return s.id === tok.id; });
+    if (!sub || sub.status !== 'confirmed') return { ok: false, error: 'invalid_token' };
+    if (accessExpired_(cfg, sub)) return { ok: false, error: 'access_expired' };
+    var id = cfg.files[raw.file];
+    if (!id) return { ok: false, error: 'file_unavailable' };
+    if (overLimit_('dl:' + sub.id, cfg.maxDownloadsHour)) return { ok: false, error: 'rate_limited' };
+    // Minimización: la descarga solo se cuenta en el evento agregado (día + campaña), no en la ficha de la persona.
+    logEvent_(cfg, FILES[raw.file].event, utmOf_(sub));
+    return { ok: true, file: raw.file, filename: FILES[raw.file].filename,
+      url: 'https://drive.google.com/uc?export=download&id=' + encodeURIComponent(id) };
   });
 }
 
@@ -679,13 +769,17 @@ function actualizarInforme() {
     byCampaign[key][r[1]] = (byCampaign[key][r[1]] || 0) + 1;
   });
   var rate = function (a, b) { return b ? Math.round((a / b) * 1000) / 10 : ''; };
-  var header = ['source / medium / campaign'].concat(names).concat(['% solicitud/vista', '% confirmación/solicitud', '% lector/confirmado']);
+  var header = ['source / medium / campaign'].concat(names).concat(['% solicitud/vista', '% confirmación/solicitud', '% lector/confirmado',
+    '% entrega correcta', '% descargas A4', '% descargas móvil']);
   var out = [header];
   Object.keys(byCampaign).sort().forEach(function (k) {
     var c = byCampaign[k];
     var g = function (n) { return c[n] || 0; };
+    var editions = g('download_a4') + g('download_movil');
     out.push([k].concat(names.map(g)).concat([rate(g('guide_request'), g('landing_view')),
-      rate(g('email_confirmed'), g('guide_request')), rate(g('early_reader_subscribed'), g('email_confirmed'))]));
+      rate(g('email_confirmed'), g('guide_request')), rate(g('early_reader_subscribed'), g('email_confirmed')),
+      rate(g('guide_delivered'), g('guide_delivered') + g('guide_delivery_failed')),
+      rate(g('download_a4'), editions), rate(g('download_movil'), editions)]));
   });
   var subs = readSubs_(cfg);
   out.push(['']);
@@ -702,6 +796,60 @@ function actualizarInforme() {
     var row = r.slice(); while (row.length < width) row.push(''); return row.map(function (v) { return typeof v === 'number' ? v : cell_(v); });
   }));
   return out.length;
+}
+
+/**
+ * Derecho de acceso y portabilidad (RGPD 15 y 20): devuelve en JSON todo lo que hay sobre una dirección (fila de
+ * Suscriptores, sus consentimientos y sus correos). No envía nada ni escribe en ninguna hoja; el propietario lo
+ * ejecuta desde el editor y responde a la persona por correo. Los eventos agregados no contienen identificadores.
+ */
+function exportarDatosDe(email) {
+  var cfg = loadConfig_();
+  var addr = normalizeEmail_(email);
+  if (!addr) throw new Error('invalid_email');
+  var sub = findSub_(cfg, function (s) { return s.email === addr; });
+  if (!sub) return JSON.stringify({ email: addr, found: false });
+  var person = {};
+  SUB_COLS.forEach(function (c) { if (c !== 'confirm_hash') person[c] = sub[c]; });
+  var rows = function (key, cols) {
+    return sheet_(cfg, key).getDataRange().getValues().slice(1).filter(function (r) { return r[1] === sub.id; })
+      .map(function (r) { var o = {}; cols.forEach(function (c, i) { o[c] = r[i]; }); return o; });
+  };
+  return JSON.stringify({ email: addr, found: true, record: person, consents: rows('consent', CONSENT_COLS),
+    mails: rows('mail', MAIL_COLS) }, null, 1);
+}
+
+/**
+ * Solicitudes que llegan por correo (o rebotes): el propietario ejecuta estas funciones desde el editor.
+ * bajaDe(email): retira el consentimiento de noticias (RGPD 7.3, LSSI 22.1); conserva el acceso a la guía.
+ * borrarDatosDe(email): supresión (RGPD 17), igual que el enlace del correo: deja solo id y fechas. No envían nada.
+ */
+function bajaDe(email) { return ownerAction_(email, 'unsubscribe'); }
+function borrarDatosDe(email) { return ownerAction_(email, 'erase'); }
+
+function ownerAction_(email, action) {
+  var cfg = loadConfig_();
+  var addr = normalizeEmail_(email);
+  if (!addr) throw new Error('invalid_email');
+  return withLock_(function () {
+    var sub = findSub_(cfg, function (s) { return s.email === addr; });
+    if (!sub) return 'not_found';
+    if (action === 'erase') {
+      eraseRow_(cfg, sub);
+      logConsent_(cfg, sub.id, 'data_erased', 'all', 'erasure (RGPD 17)', '', 'owner_request');
+      logEvent_(cfg, 'erase', cleanUtm_(null));
+      return 'erased';
+    }
+    if (sub.early_reader === 'yes' || sub.early_reader === 'pending') {
+      sub.early_reader = 'withdrawn';
+      sub.unsubscribed_at = nowIso_();
+      writeSub_(cfg, sub);
+      logConsent_(cfg, sub.id, 'consent_withdrawn', 'early_reader_updates', 'withdrawal (RGPD 7.3)', '', 'owner_request');
+      logEvent_(cfg, 'unsubscribe', utmOf_(sub));
+      return 'unsubscribed';
+    }
+    return 'not_subscribed';
+  });
 }
 
 /**
