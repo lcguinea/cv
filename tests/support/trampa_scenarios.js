@@ -582,7 +582,7 @@ const scenarios = {
   success_after_send_is_never_reported_as_failure() {
     const env = makeEnv();
     const body = req('tras@example.test');
-    env.onMail = () => { env.sheetError = 'Service Spreadsheets failed while accessing document with id 1ySMrLE1tFAKEidFAKEidFAKEid0000-Ljv6JY.'; };
+    env.onMail = () => { env.sheetError = 'Service Spreadsheets failed while accessing document with id 1FAKEsheetIdFAKEidFAKEidFAKEid0000-Ab1.'; };
     assert.deepStrictEqual(env.post(body), { ok: true, status: 'check_email' }, 'mail sent: success, not unavailable');
     env.onMail = null; env.sheetError = null;
     assert.strictEqual(env.mails.length, 1);
