@@ -35,7 +35,7 @@ Rules for any agent using this file:
 | Base | Valencia, Spain | web, print |
 | Background | Mexican and Spanish | web (optional) |
 | Email | lguinea@berklee.edu | web, print |
-| Phone | +34 629 85 84 91 | print only |
+| Phone | +34 629 85 84 91 | not published (Luis, 7-12-2026) |
 | Medium | https://medium.com/@soyluisguinea | web, print |
 | LinkedIn | TODO | web, print |
 | Spotify / artist links | TODO | web |

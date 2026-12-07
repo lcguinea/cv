@@ -301,7 +301,7 @@ El CV usa HTML semántico y una hoja `print.css` con `@page { size: A4; margin: 
 
 Entran el perfil corto, los cinco estudios resumidos como títulos y métricas, la experiencia print verificada no opcional con un resultado por rol, educación, skills condensadas e identidad. Se excluye la empresa familiar mientras esté en `VERIFY`; se omiten VoxGarten + MusicLab, Sell It y Trade Marketing Solutions por ser print opcional; se eliminan introducciones, visualización, navegación, Facets, proyectos `TODO` y descripciones secundarias. Si las diez entradas verificadas no caben con legibilidad real, la prioridad de recorte será Piano Teacher, Parvin y Melaleuca antes de reducir texto por debajo del umbral fijado. Esa selección necesita aprobación porque `CV_MASTER.md` no establece prioridades para un A4.
 
-El teléfono `+34 629 85 84 91` aparece solo en `cv.html` y en su PDF aprobado. Fuente: `CV_MASTER.md` §1. La versión de pantalla puede ser lineal; la composición rígida se aplica solo al imprimir.
+El teléfono `+34 629 85 84 91` ya no se publica (decisión de Luis, 7-12-2026). Fuente: `CV_MASTER.md` §1. La versión de pantalla puede ser lineal; la composición rígida se aplica solo al imprimir.
 
 Test de `BRAND.md` §35: la versión A4 permite verificar trayectoria y contacto con rapidez, sin replicar toda la narrativa interactiva.
 
