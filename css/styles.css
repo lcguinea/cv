@@ -1839,6 +1839,11 @@ img[src$="agenda-cactus.jpg"]{object-fit:cover!important;object-position:center 
 /* el borde rasgado siempre cruza todo el ancho (en .sangre lo pisaba position:relative) */
 main .rasgo{position:absolute!important}
 
+/* signos y colas (¿, Q) enteros en las palabras que suben */
+.pg-historia .palabra,.pg-inicio .palabra{padding-bottom:.16em!important;margin-bottom:-.13em!important}
+/* sección de color seguida de una foto a sangre: su borde dentado baja sobre la foto */
+.pg-historia .sangre[style*="--rasga"]::after{content:"";position:absolute;left:0;right:0;top:-1px;height:64px;z-index:3;background:var(--rasga);pointer-events:none;clip-path:polygon(0 0,100% 0,100% 38%,97% 62%,93.5% 30%,90% 70%,86% 41%,82.5% 77%,79% 35%,75% 58%,71.5% 24%,67% 66%,63% 40%,59.5% 85%,55% 33%,51% 61%,47.5% 28%,43% 72%,39% 45%,35.5% 80%,31% 36%,27% 63%,23.5% 22%,19% 69%,15% 44%,11.5% 76%,7% 31%,3.5% 58%,0 34%)}
+
 /* años en odómetro: casillas de 1em para que no asome la cifra siguiente */
 .pg-historia .odo{height:1em!important;line-height:1!important}.pg-historia .odo span i{height:1em!important}
 
