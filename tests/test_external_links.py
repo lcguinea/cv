@@ -43,13 +43,15 @@ ENTITIES = {
     "Tec de Monterrey": "https://tec.mx/",
     "Sociedad de Autores y Compositores de México": "https://www.sacm.org.mx/",
     "Peermusic Spain": "https://peermusic.es/",  # Luis, 7-12-2026
+    "Tipazo Music Group": "https://www.instagram.com/tipazomx/",  # Luis, 7-12-2026: its Instagram
+    "Mandala Love Music": "https://mandalalove.mx/",  # Luis, 7-12-2026
 }
 LINKED = {
     "index.html": set(),  # rediseño 2026-12: the new Home names no institution as a link (the CV keeps them)
-    "cv.html": {"Jazztone Studios", "Santo Chilaquil", "Peermusic Spain", "Moctezuma Music Group", "Berklee College of Music", "REC Música", "Tec de Monterrey",
+    "cv.html": {"Jazztone Studios", "Santo Chilaquil", "Peermusic Spain", "Tipazo Music Group", "Mandala Love Music", "Moctezuma Music Group", "Berklee College of Music", "REC Música", "Tec de Monterrey",
                 "Sociedad de Autores y Compositores de México"},
 }
-NEVER_LINKED = ("Grupo Botanas", "Tipazo Music Group")
+NEVER_LINKED = ("Grupo Botanas",)
 
 
 def read(rel):
