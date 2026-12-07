@@ -33,6 +33,12 @@ FONTS = {
     "instrument-serif-latin-400-italic.woff2": ("Instrument Serif", "italic"),
     "inter-latin-wght-normal.woff2": ("Inter", "normal"),
     "ibm-plex-mono-latin-400-normal.woff2": ("IBM Plex Mono", "normal"),
+    # Rediseño 2026-12 (approved by Luis 7-12-2026): display, serif and text faces of the new skin.
+    "big-shoulders-display-latin-wght-normal.woff2": ("Big Shoulders Display", "normal"),
+    "libre-caslon-text-latin-400-normal.woff2": ("Libre Caslon Text", "normal"),
+    "libre-caslon-text-latin-400-italic.woff2": ("Libre Caslon Text", "italic"),
+    "work-sans-latin-wght-normal.woff2": ("Work Sans", "normal"),
+    "work-sans-latin-wght-italic.woff2": ("Work Sans", "italic"),
 }
 # Fonts each page needs before first paint: body text and headings everywhere, the italic hero name on Home.
 PRELOADS = {
@@ -88,7 +94,7 @@ class ArtifactTest(unittest.TestCase):
         self.assertEqual(sorted(images), sorted(set(artworks) | {"assets/images/profile.webp",
                                                                  "assets/images/cover.webp",
                                                                  "assets/images/cover-960.webp"}
-                                                                 | {p for p in build_site.STATIC_FILES if p.startswith(("assets/images/film/", "assets/images/learn/"))}
+                                                                 | {p for p in build_site.STATIC_FILES if p.startswith(("assets/images/film/", "assets/images/learn/", "assets/images/rediseno/"))}
                                                                  | {p for p in build_site.STATIC_FILES if p.startswith("assets/images/") and p in build_site.trampa_content.ASSETS}))
         # The academic jingles of /music/#jingles: exactly the files of jingles_manifest.json.
         jingles = [p for p in self.present if p.startswith(build_site.JINGLES_DIR + "/")]
@@ -211,7 +217,9 @@ class PublicationFilesTest(unittest.TestCase):
         self.assertIn("--mono:'IBM Plex Mono',", css)
         for name in ("Playfair", "DM Sans", "DM Mono"):
             self.assertNotIn(name, css)
-        for lic in ("OFL-InstrumentSerif.txt", "OFL-Inter.txt", "OFL-IBMPlexMono.txt"):
+        for lic in ("OFL-InstrumentSerif.txt", "OFL-Inter.txt", "OFL-IBMPlexMono.txt",
+                    # rediseño 2026-12
+                    "OFL-BigShouldersDisplay.txt", "OFL-LibreCaslonText.txt", "OFL-WorkSans.txt"):
             self.assertIn("SIL OPEN FONT LICENSE Version 1.1", read("fonts/" + lic))
 
     def test_preloads_only_needed_fonts(self):

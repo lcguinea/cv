@@ -54,10 +54,10 @@ AREA_PAGES = {"piano": "piano", "composicion": "composicion", "produccion": "pro
 # Photographs: derivatives in assets/images/learn/ made from the originals listed in the mission report, shown in
 # black and white. None: a typographic composition stands in until Luis provides a real photograph.
 PHOTOS = {
-    "hero": {"src": "assets/images/profile.webp", "w": 1200, "h": 1200},
+    "hero": {"src": "assets/images/rediseno/V9312_luis-guinea-tocando-valerie.webp", "w": 1067, "h": 1600},
     "piano": {"src": "assets/images/learn/piano.webp", "w": 640, "h": 360},
     "produccion": {"src": "assets/images/learn/estudio.webp", "w": 980, "h": 430},
-    "carrera": {"src": "assets/images/learn/guitarra.webp", "w": 800, "h": 999},
+    "carrera": {"src": "assets/images/rediseno/carrera-cafe.webp", "w": 1200, "h": 1200},
     "about": {"src": "assets/images/learn/artista.webp", "w": 1000, "h": 1250},
     "composicion": None,
     "armonia": None,

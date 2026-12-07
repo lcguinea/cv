@@ -115,7 +115,7 @@ class IntegrationTests(unittest.TestCase):
         self.assertIn('<a class="skip-link skip-player" href="#mini-player" data-i18n="ui.skipPlayer">Skip to music player</a>', html)
         scripts = re.findall(r'<script src="\.\./js/([^"]+)"', html)
         # soft-nav.js first (2026-11-10): internal navigation without reload keeps the one audio element playing.
-        self.assertEqual(scripts, ["theme-init.js", "soft-nav.js", "strings.js", "i18n.js", "site.js", "music-data.js", "player.js", "agenda.js"])
+        self.assertEqual(scripts, ["theme-init.js", "soft-nav.js", "strings.js", "i18n.js", "site.js", "music-data.js", "player.js", "agenda.js", "rediseno.js"])
         self.assertNotRegex(html, r"<audio\b|\bautoplay\b")
         self.assertNotIn("LGPlayer", read("js/agenda.js"))  # the agenda never drives or duplicates the player
 
@@ -142,7 +142,7 @@ class IntegrationTests(unittest.TestCase):
         # Two real photographs from the repository with two jobs: the studio (Music) and the documentary portrait
         # (Home, About), captioned instead of described twice.
         self.assertIn('<figure class="agenda-cover"><img src="../assets/images/cover.webp"', html)
-        self.assertIn('<figure class="agenda-portrait"><img src="../assets/images/profile.webp" alt=""', html)
+        self.assertIn('<figure class="agenda-portrait"><img src="../assets/images/rediseno/agenda-cactus.webp" alt=""', html)
         self.assertIn('<figcaption><span>Luis Guinea</span><span data-i18n="agenda.host">Your host</span></figcaption>', html)
         self.assertEqual(html.count('class="agenda-band"'), 1)
         self.assertEqual(html.count('class="agenda-app agenda-sheet"'), 1)

@@ -13,7 +13,10 @@ Static HTML, CSS and vanilla JavaScript. No framework, no build step for the pag
 | `/music/` (`music/index.html`) | Music catalogue with chorus previews |
 | `404.html` | Not found page, self-contained |
 
-- `css/styles.css`: single stylesheet with design tokens, light and dark themes and print rules.
+- `css/styles.css`: single stylesheet with design tokens and print rules. Since the December 2026 redesign it ends with
+  the new skin (light only) and its self-hosted fonts: Big Shoulders Display, Libre Caslon Text and Work Sans (SIL OFL 1.1).
+- `js/rediseno.js`: the redesign's shared page script (torn-paper edges, rising words, covers that play in the global
+  player, and the English text of the new Home and Sobre mí). Photos of the redesign are in `assets/images/rediseno/`.
 - `js/strings.js`, `js/i18n.js`: English and Spanish copy, switched in place on the same URL.
 - `js/theme-init.js`, `js/site.js`: theme restore before first paint, shared header, mobile menu, bilingual links.
 - `js/player.js`: global preview player shared by every page (one `<audio>`, state kept across pages

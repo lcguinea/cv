@@ -290,7 +290,7 @@ class StaticPagesTest(unittest.TestCase):
         self.assertNotRegex(form, r"<button(?![^>]*type=\")")
 
     def test_internal_links_reach_the_section(self):
-        self.assertIn('<a href="formacion/"><span data-i18n="contact.lessons">', read("index.html"))
+        self.assertIn('href="formacion/"', read("index.html").split("<main", 1)[1])  # rediseño 2026-12: Home links the lessons from its own content
         for rel in ("index.html", "cv.html", "sobre-mi.html", "music/index.html", "agenda/index.html"):
             self.assertRegex(read(rel), r'href="(?:\.\./)?formacion/" data-section="lessons" data-i18n="nav.lessons"', rel)
 

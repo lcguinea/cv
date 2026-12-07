@@ -18,10 +18,12 @@ class AboutPageTest(unittest.TestCase):
     def test_public_story_has_accessible_structure_and_no_editorial_notes(self):
         self.assertEqual(len(re.findall(r'<h1\b', self.html)), 1)
         self.assertIn('<main id="content"', self.html)
-        self.assertIn('alt="Luis Guinea"', self.html)
+        # Rediseño 2026-12: the story in chapters; every photograph describes what it shows.
+        main = self.html[self.html.index('<main'):self.html.index('</main>')]
+        self.assertEqual(len(re.findall(r'class="capitulo', main)), 3)
+        self.assertEqual(re.findall(r'<img(?![^>]*\balt="[^"]+")[^>]*>', main), [])
         self.assertNotIn('Notas editoriales', self.html)
         self.assertNotIn('autobiograf', self.html.lower())
-        self.assertEqual(len(re.findall(r'data-i18n="about\.p\d+"', self.html)), 33)
         for forbidden in ('Notas editoriales para la implementación', 'Propuesta de recorrido visual', 'Privacidad y criterio', 'Historia_completa_Luis_Carlos_Guinea_Moctezuma'):
             self.assertNotIn(forbidden, self.html)
 
@@ -39,15 +41,13 @@ class AboutPageTest(unittest.TestCase):
         self.assertIn('many more keys', about['p33'])
         self.assertTrue(all(about[f'p{i}'] for i in range(1, 34)))
 
-    def test_opening_paragraphs_share_typography_rule(self):
-        opening = re.search(r'<section class="about-chapter about-opening">(.*?)</section>', self.html, re.S).group(1)
-        self.assertRegex(opening, r'<p data-i18n="about\.p1">')
-        self.assertRegex(opening, r'<p data-i18n="about\.p2">')
-        self.assertNotIn('about-display', opening)
-        css = (ROOT / 'css/styles.css').read_text(encoding='utf-8')
-        self.assertEqual(css.count('.about-display'), 0)
-        self.assertEqual(css.count('.about-chapter p{'), 1)
-        self.assertNotRegex(css, r'@media\(max-width:700px\)[^}]*\.about-chapter p')
+    def test_story_text_has_an_english_version(self):
+        # The chapters are written in Spanish; js/rediseno.js carries their English text (traduccion-en.json).
+        js = (ROOT / 'js/rediseno.js').read_text(encoding='utf-8')
+        for es, en in (('Escuchar', 'Listen'), ('No sabía leer música', 'I couldn’t read music')):
+            self.assertIn(es, self.html)
+            self.assertIn(en, js)
+
 
     def test_story_keys_are_present_in_both_languages(self):
         result = subprocess.run(['node', '-e', "global.window={};eval(require('fs').readFileSync('js/strings.js','utf8'));process.stdout.write(JSON.stringify(window.STRINGS))"], cwd=ROOT, capture_output=True, text=True, check=True)

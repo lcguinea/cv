@@ -66,8 +66,9 @@ class ThemeLinkTests(unittest.TestCase):
         return a
 
     def test_link_sets_the_theme_and_keeps_it_in_the_tab(self):
+        # Rediseño 2026-12: the site is light only; a dark link is still remembered for the tab but not applied.
         r = self.check(search="?theme=dark")
-        self.assertEqual(r["theme"], "dark")
+        self.assertEqual(r["theme"], "light")
         self.assertEqual(r["session"].get("lg-theme-link"), "dark")
         self.assertNotIn("lg-theme", r["local"])
 
@@ -75,14 +76,14 @@ class ThemeLinkTests(unittest.TestCase):
         r = self.check(search="?song=x&theme=light", local={"lg-theme": "dark"})
         self.assertEqual(r["theme"], "light")
         self.assertEqual(r["local"]["lg-theme"], "dark")
-        self.assertEqual(self.check(search="?theme=dark", local={"lg-theme": "light"})["theme"], "dark")
+        self.assertEqual(self.check(search="?theme=dark", local={"lg-theme": "light"})["theme"], "light")
 
     def test_internal_navigation_keeps_the_link_theme(self):
         r = self.check(session={"lg-theme-link": "dark"}, local={"lg-theme": "light"})
-        self.assertEqual(r["theme"], "dark")
+        self.assertEqual(r["theme"], "light")
 
     def test_invalid_or_missing_values_fall_back_to_the_saved_choice(self):
-        self.assertEqual(self.check(search="?theme=blue", local={"lg-theme": "dark"})["theme"], "dark")
+        self.assertEqual(self.check(search="?theme=blue", local={"lg-theme": "dark"})["theme"], "light")
         self.assertEqual(self.check()["theme"], "light")
 
 

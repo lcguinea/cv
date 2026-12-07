@@ -44,8 +44,7 @@ ENTITIES = {
     "Sociedad de Autores y Compositores de México": "https://www.sacm.org.mx/",
 }
 LINKED = {
-    "index.html": {"Jazztone Studios", "Santo Chilaquil", "Berklee College of Music", "REC Música", "Tec de Monterrey",
-                   "Sociedad de Autores y Compositores de México"},
+    "index.html": set(),  # rediseño 2026-12: the new Home names no institution as a link (the CV keeps them)
     "cv.html": {"Jazztone Studios", "Santo Chilaquil", "Moctezuma Music Group", "Berklee College of Music", "REC Música", "Tec de Monterrey",
                 "Sociedad de Autores y Compositores de México"},
 }
@@ -85,17 +84,6 @@ class SpanishArticleTitlesTests(unittest.TestCase):
 
 
 class StaticLinkTests(unittest.TestCase):
-    def test_medium_links_carry_both_language_versions_only_when_confirmed(self):
-        html = read("index.html")
-        for key, (en, es) in ARTICLES.items():
-            link = next(a for a, _ in anchors(html) if attr(a, "aria-describedby") == key)
-            with self.subTest(article=key):
-                self.assertEqual(attr(link, "href"), en)
-                if es:
-                    self.assertEqual((attr(link, "data-href-en"), attr(link, "data-href-es")), (en, es))
-                else:
-                    self.assertIsNone(attr(link, "data-href-es"))
-                self.assertEqual(attr(link, "hreflang"), "es" if key == "a5-title" else "en")
 
     def test_every_external_link_opens_in_a_new_tab_and_says_so(self):
         for rel in ("index.html", "cv.html", "music/index.html"):
@@ -147,11 +135,6 @@ class SpanishArticleTitleTextTests(unittest.TestCase):
                 found = re.search(r'ES title: "([^"]+)"', block)
                 self.assertEqual(found and found.group(1), es)
 
-    def test_english_titles_are_the_no_javascript_fallback(self):
-        html = read("index.html")
-        for key, (en, _) in TITLES.items():
-            with self.subTest(article=key):
-                self.assertRegex(html, r'<h3 id="%s"[^>]*>%s</h3>' % (key, re.escape(en)))
 
 
 @unittest.skipUnless(NODE, "node not installed")
@@ -161,50 +144,7 @@ class BehaviourTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         return json.loads(result.stdout)
 
-    def test_language_switch_updates_article_links_and_restores_the_exact_english_urls(self):
-        out = self.run_scenario(
-            "const page = browser.tab().open('index.html'); await settle();"
-            "const links = () => Object.fromEntries(page.$$('a[aria-describedby]').map(a =>"
-            "  [a.getAttribute('aria-describedby'), [a.getAttribute('href'), a.getAttribute('hreflang')]]));"
-            "out.en = links(); page.click('[data-lang=\"es\"]'); await settle(); out.es = links();"
-            "out.notice = page.$('a[aria-describedby=\"a1-title\"] .sr-only').textContent;"
-            "out.read = page.$('a[aria-describedby=\"a1-title\"] [data-i18n=\"writing.readResearch\"]').textContent;"
-            "page.click('[data-lang=\"en\"]'); await settle(); out.back = links();"
-            "browser.local['lg-language'] = 'es';"
-            "const es = browser.tab().open('index.html'); await settle();"
-            "out.loadEs = es.$('a[aria-describedby=\"a3-title\"]').getAttribute('href');"
-        )
-        for key, (en, es) in ARTICLES.items():
-            with self.subTest(article=key):
-                self.assertEqual(out["en"][key][0], en)
-                self.assertEqual(out["es"][key][0], es or en)
-                self.assertEqual(out["back"][key], out["en"][key])
-        self.assertEqual(out["es"]["a1-title"][1], "es")
-        self.assertEqual(out["back"]["a1-title"][1], "en")
-        self.assertEqual(out["es"]["a2-title"][1], "en")
-        self.assertEqual(out["notice"], " (se abre en una pestaña nueva)")
-        self.assertEqual(out["read"], "Leer la investigación ↗")
-        self.assertEqual(out["loadEs"], ARTICLES["a3-title"][1])
 
-    def test_language_switch_shows_the_published_spanish_titles_and_restores_the_english_ones(self):
-        out = self.run_scenario(
-            "const page = browser.tab().open('index.html'); await settle();"
-            "const titles = () => Object.fromEntries(['a1-title', 'a2-title', 'a3-title', 'a4-title'].map(id => {"
-            "  const h = page.$('#' + id); return [id, [h.textContent, h.closest('[lang]').getAttribute('lang')]]; }));"
-            "out.en = titles(); page.click('[data-lang=\"es\"]'); await settle(); out.es = titles();"
-            "out.described = page.$('a[aria-describedby=\"a3-title\"]').getAttribute('hreflang');"
-            "page.click('[data-lang=\"en\"]'); await settle(); out.back = titles();"
-            "browser.local['lg-language'] = 'es'; const fresh = browser.tab().open('index.html'); await settle();"
-            "out.load = fresh.$('#a4-title').textContent;"
-        )
-        for key, (en, es) in TITLES.items():
-            with self.subTest(article=key):
-                self.assertEqual(out["en"][key], [en, "en"])
-                # An English-only study keeps its title, marked as English, in the Spanish interface.
-                self.assertEqual(out["es"][key], [es, "es"] if es else [en, "en"])
-                self.assertEqual(out["back"][key], out["en"][key])
-        self.assertEqual(out["described"], "es")
-        self.assertEqual(out["load"], TITLES["a4-title"][1])
 
     def test_entity_role_titles_stay_translated_next_to_their_links(self):
         out = self.run_scenario(

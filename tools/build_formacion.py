@@ -212,7 +212,7 @@ def head(page, root, url, json_ld):
 
 def scripts(root, extra=()):
     names = ("soft-nav.js", "strings.js", "learn-strings.js", "i18n.js", "site.js", "music-data.js", "player.js", "learn.js") + tuple(extra)
-    return "".join(f'<script src="{root}js/{n}"></script>' for n in names)
+    return "".join(f'<script src="{root}js/{n}"></script>' for n in names + ("rediseno.js",))  # rediseño 2026-12: last
 
 
 def subscriptions_on():

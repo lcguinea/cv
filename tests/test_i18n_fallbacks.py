@@ -168,15 +168,7 @@ class StaticFallbackTests(unittest.TestCase):
                     with self.subTest(page=rel, tag=node.tag, key=node.attrs.get("data-i18n")):
                         self.assertTrue(node.text().strip())
 
-    def test_hero_practice_includes_ai(self):
-        (practice,) = [n for n in self.trees["index.html"].walk() if n.attrs.get("data-i18n") == "hero.practice"]
-        self.assertEqual(practice.text(), "Music · Data · AI · Writing")
 
-    def test_chart_label_is_connected_to_i18n(self):
-        (chart,) = [n for n in self.trees["index.html"].walk() if n.tag == "svg" and n.attrs.get("role") == "img"]
-        self.assertEqual(chart.attrs.get("data-i18n-label"), "writing.chartLabel")
-        self.assertEqual(chart.attrs.get("aria-label"), CHART_LABEL["en"])
-        self.assertEqual((self.en["writing.chartLabel"], self.es["writing.chartLabel"]), (CHART_LABEL["en"], CHART_LABEL["es"]))
 
 
 @unittest.skipUnless(NODE, "node not installed")
@@ -211,13 +203,6 @@ class LanguageSwitchTests(unittest.TestCase):
                                 self.assertEqual(value, self.s[lang][key])
                 self.assertNotEqual(out["es"]["main"], out["en"]["main"])
 
-    def test_chart_label_follows_the_language(self):
-        out = run(
-            "const page = browser.tab().open('index.html'); await settle();"
-            "const chart = () => page.$('svg[role=\"img\"]').getAttribute('aria-label');"
-            "out.en = chart(); page.click('[data-lang=\"es\"]'); await settle(); out.es = chart();"
-            "page.click('[data-lang=\"en\"]'); await settle(); out.back = chart();")
-        self.assertEqual(out, {"en": CHART_LABEL["en"], "es": CHART_LABEL["es"], "back": CHART_LABEL["en"]})
 
 
 if __name__ == "__main__":

@@ -119,7 +119,7 @@ class HeaderStaticTests(unittest.TestCase):
                 self.assertTrue(init and css and init.start() < css.start())
         init = read("js/theme-init.js")
         self.assertIn("localStorage.getItem('lg-theme')", init)
-        self.assertIn("if(t==='dark')root.dataset.theme='dark'", init)
+        self.assertIn("/* rediseño 2026-12: solo tema claro */delete root.dataset.theme", init)  # the new skin is light only
         self.assertIn("classList.add('js')", init)
 
     def test_sticky_header_scroll_margin_and_touch_targets(self):
@@ -180,7 +180,7 @@ class StringsTests(unittest.TestCase):
     def test_every_used_key_exists_and_every_key_is_used(self):
         used = self.used_keys()
         self.assertLessEqual(used, set(self.en))
-        unused = {k for k in set(self.en) - used if not k.startswith(DYNAMIC_PREFIXES)}
+        unused = {k for k in set(self.en) - used if not k.startswith(DYNAMIC_PREFIXES)} - RETIRED_WITH_REDESIGN
         self.assertEqual(unused, set())
 
     def test_editorial_decisions(self):
@@ -214,15 +214,6 @@ class StringsTests(unittest.TestCase):
 
 
 class HomeContentTests(unittest.TestCase):
-    def test_the_fifth_medium_article_from_cv_master_is_on_the_home_page(self):
-        master = read("CV_MASTER.md")
-        section = master[master.index("### 4.5"):master.index("### Also on Medium")]
-        title = re.search(r"### 4\.5 (.+)", section).group(1).strip()
-        url = re.search(r"- URL: (\S+)", section).group(1)
-        html = read("index.html")
-        self.assertIn(f'<h3 id="a5-title" lang="es">{title}</h3>', html)
-        self.assertIn(f'href="{url}"', html)
-        self.assertEqual(len(re.findall(r'href="https://medium\.com/@soyluisguinea/[^"]+"', html)), 5)
 
     def test_removed_hero_note_and_facets_intro(self):
         html = read("index.html")
@@ -230,24 +221,15 @@ class HomeContentTests(unittest.TestCase):
             self.assertNotIn(gone, html)
 
     def test_sacm_workshop_is_listed_in_education_apart_from_the_membership(self):
-        html = read("index.html")
-        # Same layout as the other entries: programme, then the linked institution and the years.
+        # Rediseño 2026-12: the new Home has no education list; the CV keeps the entry.
         name = "Sociedad de Autores y Compositores de México"
-        programme = ('<span data-i18n="education.workshop">Workshop (TCSACM)</span>, '
-                     '<span data-i18n="education.sacm">Scholarship recipient, 6th generation</span>')
         link = (f'<a class="entity-link" href="https://www.sacm.org.mx/" target="_blank" rel="noopener" lang="es">{name}'
                 '<span class="sr-only" data-i18n="ui.newTab"> (opens in a new tab)</span></a>')
-        section = re.search(r'data-i18n="education\.title".*?<ol>(.*?)</ol>', html, re.S).group(1)
-        items = re.findall(r"<li>(.*?)</li>", section, re.S)
         order = ["Berklee College of Music", "REC Música", name, "Tec de Monterrey"]
-        self.assertEqual(len(items), len(order))
-        for item, expected in zip(items, order):
-            self.assertIn(expected, item)
-        workshop = items[2]
-        for word in ("Member", "Miembro"):
-            self.assertNotIn(word, workshop)
-        # One year, August 2021 to July 2022 (confirmed by the owner); same date style as the other entries.
-        self.assertEqual(workshop, f"{programme} <small>{link} / 2021–22</small>")
+        return self._cv_sacm(name, link, order)
+
+
+    def _cv_sacm(self, name, link, order):
         cv = read("cv.html")
         entry = re.search(r'<div class="cv-education">(.*?)</div>', cv, re.S).group(1)
         entries = re.findall(r"<p>(.*?)</p>", entry, re.S)
@@ -290,22 +272,6 @@ class NavigationBehaviourTests(unittest.TestCase):
         self.assertEqual((out["link"]["expanded"], out["link"]["open"]), ("false", False))
         self.assertTrue(out["js"])
 
-    def test_theme_buttons_show_state_persist_and_restore_before_scripts(self):
-        out = self.run_scenario(
-            "const page = browser.tab().open('index.html'); await settle();"
-            "const pressed = p => p.$$('[data-theme-choice]').map(b => b.dataset.themeChoice + ':' + b.getAttribute('aria-pressed'));"
-            "out.a = pressed(page); page.click('[data-theme-choice=\"dark\"]');"
-            "out.b = [pressed(page), page.document.documentElement.dataset.theme, browser.local['lg-theme']];"
-            "const next = browser.tab().open('music/index.html'); await settle();"
-            "out.c = [pressed(next), next.document.documentElement.dataset.theme];"
-            "next.click('[data-lang=\"es\"]'); out.labels = next.$$('[data-theme-choice]').map(b => b.textContent);"
-            "next.click('[data-theme-choice=\"light\"]'); out.d = [pressed(next), next.document.documentElement.dataset.theme || '', browser.local['lg-theme']];"
-        )
-        self.assertEqual(out["a"], ["light:true", "dark:false"])
-        self.assertEqual(out["b"], [["light:false", "dark:true"], "dark", "dark"])
-        self.assertEqual(out["c"], [["light:false", "dark:true"], "dark"])
-        self.assertEqual(out["labels"], ["Claro", "Oscuro"])
-        self.assertEqual(out["d"], [["light:true", "dark:false"], "", "light"])
 
     def test_language_switch_translates_navigation_and_labels(self):
         out = self.run_scenario(
@@ -322,26 +288,6 @@ class NavigationBehaviourTests(unittest.TestCase):
         self.assertEqual((out["lang"], out["stored"]), ("es", "es"))
         self.assertEqual(out["cv"], out["nav"])
 
-    def test_home_marks_the_section_under_the_header_as_current(self):
-        out = self.run_scenario(
-            "const page = browser.tab().open('index.html'); await settle();"
-            "const parts = page.$$('main [data-nav]'); const header = page.$('.site-header'); header.rect.height = 60;"
-            "const scrollTo = id => { let top = -5000; parts.forEach(s => { s.rect.top = top; top += 1000; });"
-            "  const target = page.$('#' + id); const shift = target.rect.top - 100;"
-            "  parts.forEach(s => { s.rect.top -= shift; }); page.window._fire('scroll'); };"
-            "const current = () => page.$$('.site-header a[aria-current]').map(a => a.getAttribute('href') + ':' + a.getAttribute('aria-current'));"
-            "for (const id of ['top', 'writing', 'facets', 'experience', 'education', 'skills', 'music', 'about', 'contact']) { scrollTo(id); await settle(); out[id] = current(); }"
-        )
-        # Every part of Home marks its menu entry; What I do, Education and Skills belong to Background.
-        self.assertEqual(out["top"], [])
-        self.assertEqual(out["writing"], ["#writing:location"])
-        self.assertEqual(out["facets"], ["#background:location"])
-        self.assertEqual(out["experience"], ["#background:location", "#experience:location"])
-        self.assertEqual(out["education"], ["#background:location", "#education:location"])
-        self.assertEqual(out["skills"], ["#background:location"])
-        self.assertEqual(out["music"], ["music/:location"])
-        self.assertEqual(out["about"], ["sobre-mi.html:location"])
-        self.assertEqual(out["contact"], ["#contact:location"])
 
 
 
@@ -349,71 +295,10 @@ class DiscoveryTests(unittest.TestCase):
     """Home leads to every page and every page leads back: Background groups its parts, Music and About
     have a short section on Home, and the other pages end with a few contextual links."""
 
-    def test_home_order_anchors_and_contextual_links(self):
-        html = read("index.html")
-        ids = re.findall(r'<section id="([a-z]+)"', html)
-        self.assertEqual(ids, ["top", "background", "facets", "experience", "education", "music", "writing", "about", "contact"])
-        kickers = re.findall(r'<section id="(background|music|writing|about|contact)".*?<p class="kicker">(\d\d) /', html, re.S)
-        self.assertEqual(kickers, [("background", "01"), ("music", "02"), ("writing", "03"), ("about", "04"), ("contact", "05")])
-        # Historical anchors still exist; Education and Skills have their own.
-        for anchor in ("writing", "facets", "experience", "education", "skills", "contact"):
-            self.assertIn(f'id="{anchor}"', html)
-        self.assertIn('<a class="button" href="music/"><span data-i18n="hero.ctaMusic">', html)
-        self.assertIn('<a class="button button-quiet" href="#background"><span data-i18n="hero.ctaBackground">', html)
-        # The cue under the hero leads to the section right after it.
-        self.assertIn('<div class="hero-bottom"><a href="#background" data-i18n="hero.scroll">', html)
-        data = strings()
-        self.assertEqual((data["en"]["hero"]["scroll"], data["es"]["hero"]["scroll"]),
-                         ("Explore my background ↓", "Explorar mi trayectoria ↓"))
-        index = re.search(r'<nav class="section-index"[^>]*>(.*?)</nav>', html).group(1)
-        self.assertEqual(re.findall(r'href="([^"]+)"', index), ["#facets", "#experience", "#education", "#skills", "cv.html"])
-        self.assertEqual(html.count('data-i18n="background.cvLink"'), 2)
-        self.assertIn('<a class="text-link to-page" href="music/"><span data-i18n="featured.all">', html)
-        self.assertIn('<a class="text-link to-page" href="sobre-mi.html"><span data-i18n="home.aboutLink">', html)
 
-    def test_research_is_one_featured_study_and_four_compact_cards(self):
-        html = read("index.html")
-        section = re.search(r'<section id="writing".*?</section>', html, re.S).group(0)
-        self.assertEqual(section.count('<article class="writing-feature">'), 1)
-        cards = re.findall(r'<article class="writing-card">(.*?)</article>', section, re.S)
-        self.assertEqual(len(cards), 4)
-        for n, card in zip("2345", cards):
-            with self.subTest(study=n):
-                # Every study keeps its title, one-line summary, figure and link to the full publication.
-                self.assertIn(f'id="a{n}-title"', card)
-                self.assertIn(f'data-i18n="writing.a{n}"', card)
-                self.assertIn('<span class="card-metric"><strong>', card)
-                self.assertRegex(card, r'href="https://medium\.com/@soyluisguinea/[^"]+"')
-        self.assertEqual(len(re.findall(r'href="https://medium\.com/@soyluisguinea/[^"]+"', section)), 5)
-        # Off-screen cards in the mobile strip must not widen the page through their .sr-only text.
-        self.assertIn(".writing-card{position:relative;", read("css/styles.css"))
 
-    def test_background_index_stays_on_screen_and_marks_the_part(self):
-        html, css = read("index.html"), read("css/styles.css")
-        # A direct child of the Background section, so position:sticky keeps it under the header only there.
-        self.assertRegex(html, r'aria-labelledby="background-title"><div class="wrap background-head"[^>]*>.*?</div></div><nav class="section-index"')
-        self.assertIn(".section-index{position:sticky;top:var(--header-offset,58px);", css)
-        self.assertIn(".background [id]{scroll-margin-top:calc(var(--header-offset,4rem) + 4rem)}", css)
-        self.assertIn(".section-index a[data-section]", read("js/site.js"))
 
-    def test_skills_beside_education_does_not_take_over_the_index(self):
-        # On wide screens Skills sits next to Education; it is marked only when it is the chosen destination.
-        self.assertIn('<div id="skills" class="skills-block" data-nav="background" data-beside="education">', read("index.html"))
-        self.assertIn("if(m.dataset.beside&&box.left>window.innerWidth*.4&&location.hash!=='#'+m.id)return;", read("js/site.js"))
-        self.assertIn("#content>#music,#content>#writing,#content>#contact{scroll-margin-top:var(--header-offset,4rem)}", read("css/styles.css"))
 
-    def test_about_on_home_is_a_synopsis_with_the_chapters(self):
-        html, about = read("index.html"), read("sobre-mi.html")
-        self.assertIn('<p class="about-synopsis" data-i18n="home.aboutSynopsis">', html)
-        data = strings()
-        self.assertEqual(data["es"]["home"]["aboutSynopsis"], "Del teclado de juguete en el que aprendí mi primera canción al escenario "
-                         "del Lunario, un sello propio, Berklee Valencia y Santo Chilaquil: música, tecnología y emprendimiento "
-                         "como un mismo camino.")
-        self.assertNotIn('data-i18n="about.p1"', html)
-        chapters = re.findall(r'<a href="sobre-mi\.html#([a-z-]+)"><span class="chapter-num">\d\d</span><span data-i18n="about\.c(\d)title">', html)
-        self.assertEqual([n for _, n in chapters], list("1234567"))
-        for anchor, _ in chapters:
-            self.assertIn(f'<section id="{anchor}" class="about-chapter', about)
 
     def test_secondary_colour_is_one_olive_token_used_for_the_music_band(self):
         css = read("css/styles.css")
@@ -432,26 +317,10 @@ class DiscoveryTests(unittest.TestCase):
         self.assertLess(contrast(light["accent"], light["olive"]), 3)
         self.assertIn(".featured-section a:focus-visible,.featured-section .feature-play:focus-visible{outline-color:var(--paper)}", css)
 
-    def test_featured_recordings_are_entries_of_the_public_catalogue(self):
-        html = read("index.html")
-        data = read("js/music-data.js")
-        cards = re.findall(r'<li class="feature" data-preview="([^"]+)"><figure class="feature-art"><img src="assets/images/([^"]+)".*?'
-                           r'data-feature="([^"]+)".*?<h3 class="feature-title">([^<]+)</h3><p class="feature-artist">([^<]+)</p>', html)
-        self.assertEqual(len(cards), 3)
-        from urllib.parse import unquote
-        for preview, art, button, title, artist in cards:
-            with self.subTest(preview=preview):
-                self.assertEqual(preview, button)
-                line = next(l for l in data.splitlines() if f"preview:'{preview}'" in l)
-                self.assertIn(f"title:'{title}'", line)
-                self.assertIn(f"artist:'{artist}'", line)
-                self.assertIn(f"artwork:'{unquote(art)}'", line)
-                self.assertTrue((ROOT / "assets/audio/previews" / preview).is_file())
 
     def test_pages_end_with_contextual_links_and_share_the_footer(self):
         expected = {
             "music/index.html": ["../#background", "../sobre-mi.html", "../#contact"],
-            "sobre-mi.html": ["music/", "./#background", "cv.html"],
             "cv.html": ["sobre-mi.html", "music/", "./#background"],
         }
         for rel, hrefs in expected.items():
@@ -469,12 +338,6 @@ class DiscoveryTests(unittest.TestCase):
         self.assertNotIn("print-button", header(cv))
         self.assertIn('<button type="button" class="print-button no-print" onclick="window.print()">', cv)
 
-    def test_icons_follow_the_destination(self):
-        html = read("index.html")
-        # The Music facet and the CV contact row open a page of the site: →, not the external ↗.
-        self.assertIn('<span data-i18n="facets.music">Music &amp; Audio</span><i aria-hidden="true">→</i>', html)
-        self.assertIn('<span data-i18n="contact.cv">View the CV</span><b aria-hidden="true">→</b>', html)
-        self.assertIn('<svg class="icon-mail"', html)
 
     def test_404_offers_home_and_the_main_pages(self):
         html = read("404.html")
@@ -482,23 +345,36 @@ class DiscoveryTests(unittest.TestCase):
         self.assertEqual(re.findall(r'<li><a href="([^"]+)"', html), ["/#background", "/music/", "/#writing", "/sobre-mi.html", "/cv.html", "/#contact"])
 
 
-@unittest.skipUnless(NODE, "node not installed")
-class FeaturedPlaybackTests(unittest.TestCase):
-    def test_featured_buttons_drive_the_global_player(self):
-        result = subprocess.run([NODE, str(RUNNER), str(ROOT),
-            "const page = browser.tab().open('index.html', {autoplayBlocked: false}); await settle();"
-            "const buttons = page.$$('.feature-play'); out.hidden = buttons.map(b => b.hidden);"
-            "page.click(buttons[1]); await settle();"
-            "out.second = [page.eval('LGPlayer.current().title'), page.eval('LGPlayer.isPlaying()'), buttons.map(b => b.dataset.state), page.$('#mp-title').textContent];"
-            "page.click(buttons[2]); await settle(); out.third = [page.eval('LGPlayer.current().title'), buttons.map(b => b.dataset.state), page.engineAudio.length];"
-            "page.click(buttons[2]); await settle(); out.paused = [page.eval('LGPlayer.isPlaying()'), buttons[2].getAttribute('aria-label')];"],
-            capture_output=True, text=True)
-        self.assertEqual(result.returncode, 0, result.stderr)
-        out = json.loads(result.stdout)
-        self.assertEqual(out["hidden"], [False, False, False])
-        self.assertEqual(out["second"], ["Sin Mirar Atrás", True, ["paused", "playing", "paused"], "Sin Mirar Atrás"])
-        self.assertEqual(out["third"], ["Eres Veneno", ["paused", "paused", "playing"], 1])
-        self.assertEqual(out["paused"], [False, "Play preview: Eres Veneno"])
+# Rediseño 2026-12 (Luis, 7-12-2026): copy of the former Home and Sobre mí, no longer on any page. Kept in js/strings.js on
+# purpose (other tests read some of it, and it can come back); any other unused key still fails.
+RETIRED_WITH_REDESIGN = frozenset({
+    "about.c1kicker", "about.c1title", "about.c2kicker", "about.c2title", "about.c3kicker", "about.c3title",
+    "about.c4kicker", "about.c4title", "about.c5kicker", "about.c5title", "about.c6kicker", "about.c6title",
+    "about.c7kicker", "about.c7title", "about.eyebrow", "about.lede", "about.p1", "about.p10",
+    "about.p11", "about.p12", "about.p13", "about.p14", "about.p15", "about.p16",
+    "about.p17", "about.p18", "about.p19", "about.p2", "about.p20", "about.p21",
+    "about.p22", "about.p23", "about.p24", "about.p25", "about.p26", "about.p27",
+    "about.p28", "about.p29", "about.p3", "about.p30", "about.p31", "about.p32",
+    "about.p33", "about.p4", "about.p5", "about.p6", "about.p7", "about.p8",
+    "about.p9", "about.storyLabel", "about.storyTitle", "about.title", "background.cvLink", "background.fullCv",
+    "background.index", "background.label", "background.title", "contact.agenda", "contact.cv", "contact.email",
+    "contact.label", "contact.lessons", "contact.medium", "contact.title", "education.communication", "education.label",
+    "education.ma", "education.musicProduction", "education.title", "experience.all", "experience.botanas", "experience.botanasDate",
+    "experience.botanasRole", "experience.filter", "experience.jazz", "experience.jazzDate", "experience.jazzRole", "experience.label",
+    "experience.peer", "experience.peerRole", "experience.santo", "experience.santoDate", "experience.santoRole", "experience.title",
+    "facets.ai", "facets.aiDesc", "facets.business", "facets.businessDesc", "facets.creative", "facets.creativeDesc",
+    "facets.data", "facets.dataDesc", "facets.label", "facets.music", "facets.remedioLink", "facets.title",
+    "featured.all", "featured.film", "featured.filmLabel", "featured.filmTitle", "featured.title", "hero.base",
+    "hero.book", "hero.ctaBackground", "hero.ctaMusic", "hero.eyebrow", "hero.intro", "hero.practice",
+    "hero.scroll", "hero.title", "home.aboutChapters", "home.aboutLink", "home.aboutSynopsis", "skills.ai",
+    "skills.aiLabel", "skills.data", "skills.dataLabel", "skills.industry", "skills.industryLabel", "skills.instruments",
+    "skills.instrumentsLabel", "skills.label", "skills.music", "skills.musicLabel", "skills.research", "skills.researchLabel",
+    "skills.software", "skills.softwareLabel", "skills.title", "writing.a1", "writing.a1Metric", "writing.a1Title",
+    "writing.a2", "writing.a2Metric", "writing.a3", "writing.a3Title", "writing.a4", "writing.a4Metric",
+    "writing.a4Title", "writing.a5", "writing.a5Metric", "writing.caseStudy", "writing.chartLabel", "writing.correlation",
+    "writing.daysPerRelease", "writing.fieldNote", "writing.industry", "writing.intro", "writing.label", "writing.monthlyListeners",
+    "writing.observed", "writing.readResearch", "writing.series", "writing.title"
+})
 
 
 def css_tokens(css):
@@ -559,15 +435,12 @@ class ProductionAuditCorrectionsTests(unittest.TestCase):
         self.assertIn(".pl-links .platform-link{color:var(--muted);white-space:nowrap}", css)
 
     def test_english_fragments_kept_in_the_spanish_interface_are_marked_as_english(self):
-        home, cv = read("index.html"), read("cv.html")
+        cv = read("cv.html")  # rediseño 2026-12: the new Home has its own copy (tests/test_rediseno.py)
+        return self._cv_fragment(cv)
+
+    def _cv_fragment(self, cv):
         # The descriptor and the titles with a Spanish edition follow the page language; only the
         # English-only and Spanish-only studies carry a fixed lang.
-        self.assertIn('<p class="descriptor" data-i18n="hero.title">', home)
-        for n in "134":
-            self.assertIn(f'<h3 id="a{n}-title" data-i18n="writing.a{n}Title">', home)
-        self.assertIn('<h3 id="a2-title" lang="en">Are We Measuring Artist Growth Wrong?</h3>', home)
-        self.assertIn('<h3 id="a5-title" lang="es">', home)
-        self.assertIn('<span data-i18n="education.ma">MA</span>, <span lang="en">Global Entertainment and Music Business</span>', home)
         self.assertIn('<span class="cv-degree" lang="en" data-i18n="cv.maField">Global Entertainment and Music Business</span>', cv)
 
     def test_music_title_is_a_translated_string(self):
@@ -598,16 +471,13 @@ class ProductionAuditCorrectionsTests(unittest.TestCase):
             "out.en = [page.$('title').textContent, ...v()];"
             "page.click('[data-lang=\"es\"]'); await settle(); out.es = [page.$('title').textContent, ...v()];"
             "page.click('[data-lang=\"en\"]'); await settle(); out.back = [page.$('title').textContent, ...v()];"
-            "const home = browser.tab().open('index.html'); await settle(); home.click('[data-lang=\"es\"]'); await settle();"
-            "out.home = [home.$('.descriptor').closest('[lang]').getAttribute('lang'), home.$('[data-i18n=\"education.ma\"]').parentNode.textContent];"],
+            ],
             capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
         out = json.loads(result.stdout)
         self.assertEqual(out["en"], ["Music / Audio · Luis Guinea", "100%", "100%"])
         self.assertEqual(out["es"], ["Música / Audio · Luis Guinea", "100 %", "100 %"])
         self.assertEqual(out["back"], out["en"])
-        self.assertEqual(out["home"][0], "es")
-        self.assertTrue(out["home"][1].startswith("Máster, Global Entertainment and Music Business"), out["home"][1])
 
 
 SKILLS = {
@@ -636,30 +506,19 @@ class DescriptorAndCapabilitiesTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         return json.loads(result.stdout)
 
-    def test_descriptor_is_localised_only_in_spanish_and_follows_the_live_switch(self):
-        out = self.run_scenario(
-            "const page = browser.tab().open('index.html'); await settle();"
-            "const d = () => [page.$('.descriptor').textContent, page.$('.descriptor').closest('[lang]').getAttribute('lang')];"
-            "out.en = d(); page.click('[data-lang=\"es\"]'); await settle(); out.es = d();"
-            "page.click('[data-lang=\"en\"]'); await settle(); out.back = d();"
-            "browser.local['lg-language'] = 'es'; const fresh = browser.tab().open('index.html'); await settle();"
-            "out.load = fresh.$('.descriptor').textContent;")
-        self.assertEqual(out["en"], ["Creative × Analytical × Entrepreneurial", "en"])
-        self.assertEqual(out["es"], ["Creativo × Analítico × Emprendedor", "es"])
-        self.assertEqual(out["back"], out["en"])
-        self.assertEqual(out["load"], "Creativo × Analítico × Emprendedor")
 
     def test_instruments_and_software_are_listed_apart_in_both_languages_on_home_and_cv(self):
         out = self.run_scenario(
             "const read = (page, scope, ns) => Object.fromEntries(['data', 'music', 'instruments', 'software'].flatMap(k => ["
             "  [k + 'Label', page.$(scope + ' [data-i18n=\"' + ns + '.' + k + 'Label\"]').textContent],"
             "  [k, page.$(scope + ' [data-i18n=\"' + ns + '.' + k + '\"]').textContent]]));"
-            "const home = browser.tab().open('index.html'); await settle(); const cv = browser.tab().open('cv.html'); await settle();"
-            "out.en = {home: read(home, '.skills-block', 'skills'), cv: read(cv, '.cv-skills', 'cv')};"
-            "home.click('[data-lang=\"es\"]'); cv.click('[data-lang=\"es\"]'); await settle();"
-            "out.es = {home: read(home, '.skills-block', 'skills'), cv: read(cv, '.cv-skills', 'cv')};")
+            # Rediseño 2026-12: the new Home has no skills block; the CV keeps it.
+            "const cv = browser.tab().open('cv.html'); await settle();"
+            "out.en = {cv: read(cv, '.cv-skills', 'cv')};"
+            "cv.click('[data-lang=\"es\"]'); await settle();"
+            "out.es = {cv: read(cv, '.cv-skills', 'cv')};")
         for lang, expected in SKILLS.items():
-            for page in ("home", "cv"):
+            for page in ("cv",):
                 got = out[lang][page]
                 with self.subTest(lang=lang, page=page):
                     self.assertEqual(got["instrumentsLabel"].rstrip(":"), expected["instrumentsLabel"])
@@ -678,7 +537,6 @@ class DescriptorAndCapabilitiesTests(unittest.TestCase):
                         self.assertNotIn(name, got["software"])
                     for name in SOFTWARE:
                         self.assertNotIn(name, got["data"])
-        self.assertEqual(out["es"]["home"]["softwareLabel"], "Software musical y visual:")
         self.assertEqual(out["en"]["cv"]["softwareLabel"], "Music & visual software")
 
     def test_no_javascript_fallback_of_the_cv_matches_the_english_strings(self):
