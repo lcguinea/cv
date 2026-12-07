@@ -86,7 +86,7 @@
   </div>
   <div class="der">
     <div class="txt"><p>Nunca planeé fundar un sello discográfico. Empecé produciendo canciones, después aprendí a distribuirlas digitalmente y, casi sin darme cuenta, estaba ayudando a otros artistas con sus lanzamientos.</p><p>Lo llamé <b>Moctezuma Music</b>, en homenaje a una tradición empresarial de mi familia.</p></div>
-    <figure class="marco az inclinado2" style="width:min(100%,360px);--ar:3/4"><img src="assets/images/rediseno/estudio-ladrillo.webp" alt="Luis Guinea de pie en un estudio de grabación con paredes de ladrillo."><figcaption>En el estudio · 2021 · Puebla, México</figcaption></figure>
+    <figure class="marco az inclinado2" style="width:min(100%,400px);--ar:1/1"><img src="assets/images/rediseno/sacm-selfie.webp" alt="Luis Guinea sonríe frente a la sede de la Sociedad de Autores y Compositores de México."><figcaption>En la SACM · Ciudad de México</figcaption></figure>
   </div>
 </section>
 
@@ -229,10 +229,10 @@ document.querySelectorAll('[data-ano]').forEach(el=>{
 });
 const io=new IntersectionObserver(es=>es.forEach(e=>{
   if(!e.isIntersecting)return;const t=e.target;t.classList.add('visto');
-  t.querySelectorAll('[data-d]').forEach((c,i)=>{c.style.transitionDelay=(i*120)+'ms';c.style.transform=`translateY(-${c.dataset.d*0.84}em)`});
+  t.querySelectorAll('[data-d]').forEach((c,i)=>{c.style.transitionDelay=(i*120)+'ms';c.style.transform=`translateY(-${c.dataset.d}em)`});
   io.unobserve(t);
 }),{threshold:.25});
-document.querySelectorAll('.anima,[data-ano]').forEach(el=>reduce?(el.classList.add('visto'),el.querySelectorAll('[data-d]').forEach(c=>c.style.transform=`translateY(-${c.dataset.d*0.84}em)`)):io.observe(el));
+document.querySelectorAll('.anima,[data-ano]').forEach(el=>reduce?(el.classList.add('visto'),el.querySelectorAll('[data-d]').forEach(c=>c.style.transform=`translateY(-${c.dataset.d}em)`)):io.observe(el));
 // titulares de capítulo: que quepan en el ancho
 const fit=()=>document.querySelectorAll('.capitulo .grito').forEach(h=>{h.style.fontSize='';const w=h.parentElement.clientWidth-8;if(h.scrollWidth>w)h.style.fontSize=(parseFloat(getComputedStyle(h).fontSize)*w/h.scrollWidth)+'px'});
 document.fonts.ready.then(()=>{fit();

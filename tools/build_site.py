@@ -101,6 +101,7 @@ STATIC_FILES = PAGES + SUBSCRIPTION_FILES[2:] + (trampa_content.ASSETS if trampa
     "assets/images/rediseno/nino-organo.webp",
     "assets/images/rediseno/primer-estudio.webp",
     "assets/images/rediseno/retrato-estudio.webp",
+    "assets/images/rediseno/sacm-selfie.webp",
     "fonts/instrument-serif-latin-400-normal.woff2",
     "fonts/instrument-serif-latin-400-italic.woff2",
     "fonts/inter-latin-wght-normal.woff2",

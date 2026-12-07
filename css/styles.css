@@ -1836,6 +1836,12 @@ img[src$="agenda-cactus.jpg"]{object-fit:cover!important;object-position:center 
 /* Música: sin las rayas de la web vieja entre secciones (se veían bajo el borde rasgado) */
 .music-profiles,.music-hero,.film-credits,.music-player,.music-catalog,.jingles,main#content>section.section{border-top:0!important;border-bottom:0!important}
 
+/* el borde rasgado siempre cruza todo el ancho (en .sangre lo pisaba position:relative) */
+main .rasgo{position:absolute!important}
+
+/* años en odómetro: casillas de 1em para que no asome la cifra siguiente */
+.pg-historia .odo{height:1em!important;line-height:1!important}.pg-historia .odo span i{height:1em!important}
+
 /* tema: la piel nueva es solo clara */
 .tool-group[data-i18n-label="ui.theme"]{display:none!important}
 .ancla{display:block;position:relative;top:-90px;visibility:hidden}
