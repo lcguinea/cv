@@ -77,6 +77,8 @@ P.on(marca);marca();
 /* Escríbeme: shows the address with three ways to write (copy, Gmail, mail app); a bare mailto: did nothing without a mail app. */
 (function(){var d=document.getElementById('escribeme');if(!d)return;
   if(location.hash==='#escribeme')d.open=true;
+  /* agenda: «Escribir a Luis» (sin horarios) lleva aquí y lo abre */
+  document.querySelectorAll('a[href="#escribeme"]').forEach(function(l){l.addEventListener('click',function(e){e.preventDefault();d.open=true;d.scrollIntoView({behavior:'smooth',block:'center'});d.querySelector('summary').focus({preventScroll:true})})});
   d.addEventListener('click',function(e){var b=e.target.closest('[data-copiar]');if(!b)return;
     var dir=b.getAttribute('data-copiar'),st=d.querySelector('.correo-estado'),en=(document.documentElement.lang||'').slice(0,2)==='en';
     var ok=function(){st.textContent=en?'Copied: '+dir:'Copiado: '+dir},mal=function(){st.textContent=en?'Select the address above and copy it.':'Selecciona la dirección de arriba y cópiala.'};
