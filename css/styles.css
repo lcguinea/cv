@@ -1225,6 +1225,23 @@ h2,h3{font-family:var(--display);font-weight:900;text-transform:uppercase;letter
 .pg-inicio .agenda .meta{display:flex;justify-content:center;gap:4vw;flex-wrap:wrap;margin:4vh 0 6vh;font:600 clamp(14px,1.2vw,18px)/1.3 var(--texto);letter-spacing:.1em;text-transform:uppercase}
 .pg-inicio .agenda .acciones{justify-content:center}
 .pg-inicio .agenda .oir{color:var(--tinta)}
+.pg-inicio .boton-b{background:var(--cal);color:var(--tinta)}
+.pg-inicio .agenda .acciones{align-items:flex-start}
+.pg-inicio .escribeme{display:flex;flex-direction:column;align-items:center}
+.pg-inicio .escribeme>summary{list-style:none;cursor:pointer}
+.pg-inicio .escribeme>summary::-webkit-details-marker{display:none}
+.pg-inicio .escribeme[open]>summary{transform:translate(4px,4px);box-shadow:2px 2px 0 var(--tinta)}
+.pg-inicio .correo-panel{margin-top:22px;width:max-content;max-width:min(92vw,440px);background:var(--cal);color:var(--tinta);border:3px solid var(--tinta);box-shadow:6px 6px 0 var(--tinta);padding:18px 20px;text-align:center}
+.pg-inicio .correo-dir{font:600 clamp(17px,1.4vw,21px)/1.3 var(--texto);margin:0 0 14px;overflow-wrap:anywhere;user-select:all}
+.pg-inicio .correo-opc{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.pg-inicio .correo-opc>*{font:800 15px/1 var(--display);letter-spacing:.06em;text-transform:uppercase;text-decoration:none;color:var(--tinta);background:transparent;border:2px solid var(--tinta);padding:11px 14px;cursor:pointer;min-height:44px;display:inline-flex;align-items:center}
+.pg-inicio .correo-opc>.correo-copiar{background:var(--cempa);color:var(--talavera)}
+.pg-inicio .correo-opc>*:hover{background:var(--tinta);color:var(--cal)}
+.pg-inicio .correo-estado{font:600 14px/1.3 var(--texto);margin:12px 0 0}
+.pg-inicio .correo-estado:empty{display:none}
+@media (min-width:641px){.pg-inicio .escribeme{position:relative}
+.pg-inicio .escribeme[open]{margin-bottom:200px}
+.pg-inicio .correo-panel{position:absolute;top:100%;left:50%;transform:translateX(-50%)}}
 @media (max-width:980px){.pg-inicio .hago{grid-template-columns:1fr 1fr}
 .pg-inicio .hago a{min-height:44vh}
 .pg-inicio .discos{grid-template-columns:repeat(3,1fr)}
