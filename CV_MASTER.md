@@ -35,7 +35,6 @@ Rules for any agent using this file:
 | Base | Valencia, Spain | web, print |
 | Background | Mexican and Spanish | web (optional) |
 | Email | lguinea@berklee.edu | web, print |
-| Phone | +34 629 85 84 91 | not published (Luis, 7-12-2026) |
 | Medium | https://medium.com/@soyluisguinea | web, print |
 | LinkedIn | TODO | web, print |
 | Spotify / artist links | TODO | web |
@@ -170,7 +169,7 @@ Published on Medium. Tools across all pieces: Chartmetric (including API), Pytho
 Ordered newest first. `dates` use the format shown on the site.
 
 ### Music Producer · Jazztone Studios, Valencia
-- dates: Jan 2026 – Present
+- dates: 2026
 - facets: `music`
 - visibility: web, print · status: verified
 - Produce and arrange for independent artists across Latin jazz and pop.
@@ -203,8 +202,8 @@ Ordered newest first. `dates` use the format shown on the site.
 - 2024, during the internship: built music analytics automation on the Chartmetric API (see section 6). This work is part of the internship, not a separate role.
 
 ### Information Technology & Automation Developer · Grupo Botanas
-- dates: Jan 2024 – Present
-- start date confirmed by Luis on 2026-10-05 (Spanish: enero de 2024 – actualidad)
+- dates: Jan 2024 – Sep 2026
+- start date confirmed by Luis on 2026-10-05 (Spanish: enero de 2024 – septiembre de 2026); end date Sep 2026 confirmed by Luis on 2026-12-08
 - facets: `data`, `projects`, `business`, `ai`
 - visibility: web, print · status: verified
 - Develops information technology, data and AI systems for Grupo Botanas.

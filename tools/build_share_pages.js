@@ -39,7 +39,7 @@ const GENERATED_DIRS = ['music/song', 'music/artist', 'music/genre', 'music/mood
 const MANIFEST = 'js/share-pages.js';
 const IMAGE_DIR = 'assets/images/share';
 // The music cover (studio photo) cropped to 1200x630: the image of every selection.
-const SELECTION_IMAGE = {file: `${IMAGE_DIR}/music.jpg`, width: 1200, height: 630, alt: 'Jazztone Studios: recording studio with a mixing console'};
+const SELECTION_IMAGE = {file: `${IMAGE_DIR}/music.jpg`, width: 1200, height: 630, alt: 'Recording studio with a mixing console'};
 const MIN_PAIR = 3, MIN_MOOD = 10;
 const CREDITS = {
   artist: {value: 'Artist', title: 'Luis Guinea as Artist', withGenre: g => `${g.label} ${g.noun} by Luis Guinea as Artist`},

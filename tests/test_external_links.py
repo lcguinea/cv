@@ -37,7 +37,7 @@ ARTICLES = {
 ENTITIES = {
     "Jazztone Studios": "https://www.jazztonestudios.com/",
     "Santo Chilaquil": "https://santochilaquil.es/",
-    "Moctezuma Music Group": "https://moctezumamusic.wixsite.com/moctezumamusic",
+    "Moctezuma Music Group": "https://moctezumamusic.com/",
     "Berklee College of Music": "https://valencia.berklee.edu/",
     "REC Música": "https://www.recmusica.com/",
     "Tec de Monterrey": "https://tec.mx/",

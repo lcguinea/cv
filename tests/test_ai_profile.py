@@ -32,14 +32,14 @@ SYSTEMS = {
         ("2026", "Argos · Multi-agent orchestrator"),
         ("2025 – 2026", "LedgerApp · Grupo Botanas"),
         ("Hospitality", "AI creative direction and Dispra"),
-        ("2024 – Present", "Real-time data pipeline · Grupo Botanas"),
+        ("2024 – 2026", "Real-time data pipeline · Grupo Botanas"),
         ("2024", "Music analytics automation · Peermusic Spain (internship)"),
     ]),
     "es": ("Sistemas de IA y automatización", [
         ("2026", "Argos · Orquestador multiagente"),
         ("2025 – 2026", "LedgerApp · Grupo Botanas"),
         ("Hostelería", "Dirección creativa con IA y Dispra"),
-        ("2024 – actualidad", "Pipeline de datos en tiempo real · Grupo Botanas"),
+        ("2024 – 2026", "Pipeline de datos en tiempo real · Grupo Botanas"),
         ("2024", "Automatización de analítica musical · Peermusic Spain (prácticas)"),
     ]),
 }
@@ -150,7 +150,7 @@ class BehaviourTests(unittest.TestCase):
                 self.assertEqual(got["entries"], [list(e) for e in entries])
                 self.assertIn("El Remedio", got["creative"])
                 self.assertIn("Santo Chilaquil", got["creative"])
-                self.assertIn("Dispra", got["creative"])
+                self.assertNotIn("Dispra", got["creative"])  # Luis, 8-12-2026: the screens no longer claim Dispra
                 self.assertIn("Chartmetric", got["analytics"])
                 self.assertTrue(got["link"].startswith("El Remedio: "))
                 self.assertIn("Santo Chilaquil", got["santo"])

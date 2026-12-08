@@ -43,7 +43,7 @@ PROVIDER = {
     "name": "Luis Carlos Guinea Moctezuma",
     "nif": "16830408C",
     "address": "C/ Joaquín Ballester, 15, 12, 46009 Valencia",
-    "classPlace": "Jazztone Studios, C/ Pérez Escrich, 15 (Extramurs), 46008 Valencia",
+    "classPlace": "Valencia (lugar a convenir) y online",
     "email": "lguinea@berklee.edu",
 }
 
@@ -143,8 +143,8 @@ L = {
                          "Take a song from the idea to the final recording."),
                 "skills": [("DAW", "DAW"), ("Grabación", "Recording"), ("Mezcla", "Mixing")],
                 "link": ("Explorar clases de producción", "Explore production lessons"),
-                "caption": ("Jazztone Studios, Valencia, donde trabajo como productor",
-                            "Jazztone Studios, Valencia, where I work as a producer"),
+                "caption": ("Estudio de grabación, Valencia",
+                            "Recording studio, Valencia"),
             },
             "armonia": {
                 "line": ("Entiende por qué funciona la música que tocas y escuchas.",
@@ -206,10 +206,8 @@ L = {
               "Pianist since the age of four. 23 singles produced for other artists, music direction of an 11-piece "
               "ensemble and additional music for four feature films.")),
             (("Docencia y presente", "Teaching and today"),
-             ("Profesor de piano en MAP College of Music, Audio and Production. Hoy, productor en Jazztone Studios, "
-              "en Valencia.",
-              "Piano teacher at MAP College of Music, Audio and Production. Today, producer at Jazztone Studios in "
-              "Valencia.")),
+             ("Profesor de piano en MAP College of Music, Audio and Production. Hoy, productor en Valencia.",
+              "Piano teacher at MAP College of Music, Audio and Production. Today, producer in Valencia.")),
         ],
         "evidenceMusic": ("Escucha mi trabajo", "Listen to my work"),
         "evidenceCv": ("Consulta el CV", "View the CV"),
@@ -498,9 +496,9 @@ L = {
                      "not essential."),
             "proofTitle": ("Desde el estudio", "From the studio"),
             "proof": ("23 sencillos producidos para otros artistas, música adicional para cuatro largometrajes y trabajo "
-                      "diario como productor en Jazztone Studios.",
+                      "diario como productor.",
                       "23 singles produced for other artists, additional music for four feature films and daily work "
-                      "as a producer at Jazztone Studios."),
+                      "as a producer."),
             "evidence": ("Escucha mis producciones", "Listen to my productions"),
             "evidenceHref": "music/?credit=producer",
             "faq": [
@@ -766,7 +764,7 @@ LEGAL = [
         "En tu extracto bancario el cargo aparecerá como LUISGUINEA CLASES o con ese nombre comercial.",
     ]),
     ("2. Servicio", [
-        "Clases particulares de música (piano, armonía, composición o producción musical), individuales y presenciales, de 60 minutos, "
+        "Clases particulares de música (piano, armonía, composición o producción musical), individuales, de 60 minutos, presenciales u online, "
         "en {classPlace}. El contenido se adapta al nivel y los objetivos de cada alumno.",
     ]),
     ("3. Planes y precio", [

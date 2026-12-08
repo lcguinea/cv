@@ -49,10 +49,6 @@ PERSON = {
     "jobTitle": ["Music Producer", "Composer", "Information Technology & Automation Developer"],
     "description": "Music producer and A&R with 10+ years in the music industry. Builds AI and automation systems "
                    "for real business operations, works with data and publishes research on how artists grow.",
-    "worksFor": [
-        {"@type": "Organization", "name": "Jazztone Studios", "url": "https://www.jazztonestudios.com/"},
-        {"@type": "Organization", "name": "Grupo Botanas"},
-    ],
     "alumniOf": [
         {"@type": "CollegeOrUniversity", "name": "Berklee College of Music", "url": "https://valencia.berklee.edu/"},
         {"@type": "EducationalOrganization", "name": "REC Música", "url": "https://www.recmusica.com/"},

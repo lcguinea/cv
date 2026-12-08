@@ -1868,3 +1868,6 @@ main .rasgo{position:absolute!important}
 .tool-group[data-i18n-label="ui.theme"]{display:none!important}
 .ancla{display:block;position:relative;top:-90px;visibility:hidden}
 .pg-inicio .estudios h3 a{color:inherit;text-decoration:none}.pg-inicio .estudios h3 a:hover,.pg-inicio .estudios h3 a:focus-visible{text-decoration:underline;text-underline-offset:.15em}
+
+/* Enlace largo a la guía (08-12-2026): en móvil debe partir línea en vez de salirse de la pantalla */
+.pg-inicio .mas-larga{white-space:normal;line-height:1.15}

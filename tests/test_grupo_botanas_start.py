@@ -2,7 +2,7 @@
 """Grupo Botanas starts in January 2024 everywhere it is published, in English and Spanish.
 
 Standard library only. Scans the site and canonical sources for "Grupo Botanas" and checks:
-- CV_MASTER.md: the role is dated "Jan 2024 – Present" and the start-date open item is gone.
+- CV_MASTER.md: the role is dated "Jan 2024 – Sep 2026" and the start-date open item is gone.
 - cv.html and index.html: the Grupo Botanas entry carries an i18n date key whose English value
   says "Jan 2024" and whose Spanish value says "enero de 2024", with an English fallback and a
   machine-readable 2024-01 where the markup has a <time> element.
@@ -88,8 +88,8 @@ def check_cv_master(file):
         fail(f"{file}: Grupo Botanas role section not found")
         return
     dates = re.search(r"^- dates:\s*(.+)$", section.group(1), re.M)
-    if not dates or not re.match(r"Jan 2024\s*[–-]\s*Present\s*$", dates.group(1)):
-        fail(f"{file}: Grupo Botanas dates must be 'Jan 2024 – Present', found {dates and dates.group(1)!r}")
+    if not dates or not re.match(r"Jan 2024\s*[–-]\s*Sep 2026\s*$", dates.group(1)):
+        fail(f"{file}: Grupo Botanas dates must be 'Jan 2024 – Sep 2026', found {dates and dates.group(1)!r}")
     if earlier_years(section.group(1)):
         fail(f"{file}: Grupo Botanas section declares earlier years {earlier_years(section.group(1))}")
     if re.search(r"Start date for the current Grupo Botanas role", text):

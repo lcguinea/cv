@@ -237,7 +237,7 @@ class PublicationFilesTest(unittest.TestCase):
     def test_robots_and_sitemap(self):
         self.assertEqual(read("robots.txt"), "User-agent: *\nAllow: /\n\nSitemap: https://luisguinea.com/sitemap.xml\n")
         locs = re.findall(r"<loc>([^<]+)</loc>", read("sitemap.xml"))
-        self.assertEqual(locs, list(CANONICAL.values()))
+        self.assertEqual(locs, list(CANONICAL.values()) + ["https://luisguinea.com/la-trampa-del-streaming/"])
 
     def test_404_is_self_contained(self):
         html = read("404.html")
