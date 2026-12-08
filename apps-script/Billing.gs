@@ -26,7 +26,7 @@ var CLASS_MINUTES = 60;
 var MAX_CLASSES_PER_REQUEST = 4;
 // Version of the contract conditions shown at checkout. Checkout stays closed until the Script Property
 // TERMS_APPROVED_VERSION equals it, i.e. until Luis records that a lawyer approved exactly this text (launch gate).
-var TERMS_VERSION = '2026-11-12-v1'; // = LEGAL_VERSION in tools/formacion_content.py (tests/test_billing.py)
+var TERMS_VERSION = '2026-12-08-v1'; // = LEGAL_VERSION in tools/formacion_content.py (tests/test_billing.py)
 var ACCESS_TOKEN_RE = /^([0-9a-f]{32})\.([0-9a-f]{64})$/;
 var SESSION_ID_RE = /^cs_(test|live)_[A-Za-z0-9]{10,200}$/;
 var BOOKING_ID_RE = /^[0-9a-f]{32}$/;

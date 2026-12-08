@@ -756,7 +756,7 @@ L["students"] = {
 
 # ---------- terms and privacy page (/formacion/condiciones/), Spanish only: the Spanish text is the binding one ----------
 # {name}, {nif}, {address}, {classPlace}, {email} come from PROVIDER. Version must match TERMS_VERSION in Billing.gs.
-LEGAL_VERSION = "2026-11-12-v1"
+LEGAL_VERSION = "2026-12-08-v1"
 LEGAL = [
     ("1. Prestador del servicio", [
         "{name}, profesional autónomo, NIF {nif}, con domicilio en {address}. Contacto: {email}.",
